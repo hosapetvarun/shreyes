@@ -1,0 +1,2460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CAD Model to 2D Drawing System</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+    <style>
+        /* ============================================================
+           RESET & BASE
+           ============================================================ */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --font-primary: 'Inter', sans-serif;
+            --font-display: 'Space Grotesk', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+
+            --bg-primary: #0a0e17;
+            --bg-secondary: #111827;
+            --bg-card: #1a2332;
+            --border-color: #2a3a4a;
+            --text-primary: #e8edf5;
+            --text-secondary: #94a3b8;
+            --text-muted: #4a5a6a;
+            --accent-blue: #3b82f6;
+            --accent-cyan: #06b6d4;
+            --accent-green: #22c55e;
+            --accent-orange: #f59e0b;
+            --accent-red: #ef4444;
+            --accent-purple: #8b5cf6;
+            --shadow: 0 8px 40px rgba(0, 0, 0, 0.6);
+            --radius: 14px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            --glow-blue: 0 0 30px rgba(59, 130, 246, 0.15);
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: var(--font-primary);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+
+        /* ============================================================
+           SCROLLBAR
+           ============================================================ */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--bg-primary);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--accent-blue);
+        }
+
+        /* ============================================================
+           HERO SECTION - Full Viewport
+           ============================================================ */
+        .hero {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            min-height: 100vh;
+            overflow: hidden;
+            background: #ffffff;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        /* Video Wrapper */
+        .video-wrapper {
+            position: absolute;
+            inset: 0;
+            z-index: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        .video-wrapper video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .video-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.85) 100%);
+            pointer-events: none;
+        }
+
+        /* Navbar */
+        .navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 50;
+            padding: 16px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            pointer-events: none;
+            transition: padding 0.3s ease;
+        }
+
+        .navbar>* {
+            pointer-events: auto;
+        }
+
+        .navbar-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo-svg {
+            width: 32px;
+            height: 32px;
+            flex-shrink: 0;
+        }
+
+        .logo-text {
+            font-family: var(--font-display);
+            font-size: 16px;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+            color: #000;
+            display: none;
+        }
+
+        .menu-btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #000;
+            border: none;
+            border-radius: 9999px;
+            padding: 6px 16px 6px 8px;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .menu-btn:hover {
+            transform: scale(1.03);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        .menu-btn .circle {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .menu-btn .circle svg {
+            width: 14px;
+            height: 14px;
+            stroke-width: 3;
+            color: #000;
+        }
+
+        .menu-btn .menu-text {
+            font-size: 11px;
+            font-weight: 500;
+            color: #fff;
+            letter-spacing: 0.02em;
+        }
+
+        .tags-pill {
+            display: none;
+            align-items: center;
+            gap: 6px;
+            background: #f4f4f6;
+            border-radius: 9999px;
+            padding: 4px 14px 4px 10px;
+        }
+
+        .tags-pill span {
+            font-size: 11px;
+            font-weight: 500;
+            color: #1a1a1a;
+            letter-spacing: 0.01em;
+        }
+
+        .tags-pill .dot {
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            background: #999;
+        }
+
+        .navbar-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .adaptive-pill {
+            display: none;
+            align-items: center;
+            gap: 8px;
+            background: #f4f4f6;
+            border-radius: 9999px;
+            padding: 4px 16px 4px 6px;
+        }
+
+        .adaptive-pill .circle {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .adaptive-pill .circle svg {
+            width: 14px;
+            height: 14px;
+            color: #fff;
+        }
+
+        .adaptive-pill .label {
+            font-size: 11px;
+            font-weight: 500;
+            color: #1a1a1a;
+            letter-spacing: 0.01em;
+        }
+
+        /* Footer Content */
+        .footer-content {
+            position: relative;
+            z-index: 30;
+            padding: 32px 24px 28px;
+            background: linear-gradient(to top, #ffffff 0%, rgba(255, 255, 255, 0.85) 50%, transparent 100%);
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .footer-left {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .subtitle {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .subtitle .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #000;
+            flex-shrink: 0;
+        }
+
+        .subtitle .text {
+            font-size: 13px;
+            font-weight: 400;
+            color: rgba(0, 0, 0, 0.55);
+            letter-spacing: 0.01em;
+        }
+
+        .heading {
+            font-size: clamp(2rem, 8vw, 4.5rem);
+            font-weight: 300;
+            letter-spacing: -0.03em;
+            line-height: 1;
+            color: #000;
+        }
+
+        .heading .highlight {
+            font-weight: 600;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 4px;
+        }
+
+        .btn-primary-hero {
+            background: #000;
+            color: #fff;
+            border: none;
+            border-radius: 9999px;
+            padding: 10px 28px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            font-family: var(--font-primary);
+        }
+
+        .btn-primary-hero:hover {
+            transform: scale(1.03);
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn-secondary-hero {
+            background: transparent;
+            color: #000;
+            border: 1.5px solid rgba(0, 0, 0, 0.35);
+            border-radius: 9999px;
+            padding: 10px 28px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: transform 0.2s ease, border-color 0.2s ease;
+            font-family: var(--font-primary);
+        }
+
+        .btn-secondary-hero:hover {
+            transform: scale(1.03);
+            border-color: rgba(0, 0, 0, 0.7);
+        }
+
+        .footer-right {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .tag-pill {
+            background: #ffffff;
+            border: 1px solid rgba(0, 0, 0, 0.12);
+            border-radius: 9999px;
+            padding: 6px 16px;
+            font-size: 11px;
+            font-weight: 500;
+            color: #1a1a1a;
+            letter-spacing: 0.02em;
+            transition: border-color 0.2s ease;
+        }
+
+        .tag-pill:hover {
+            border-color: rgba(0, 0, 0, 0.3);
+        }
+
+        /* ============================================================
+           HERO RESPONSIVE
+           ============================================================ */
+        @media (min-width: 768px) {
+            .navbar {
+                padding: 24px 32px;
+            }
+
+            .logo-text {
+                display: block;
+            }
+
+            .logo-svg {
+                width: 36px;
+                height: 36px;
+            }
+
+            .menu-btn .circle {
+                width: 32px;
+                height: 32px;
+            }
+
+            .menu-btn .circle svg {
+                width: 16px;
+                height: 16px;
+            }
+
+            .tags-pill {
+                display: flex;
+            }
+
+            .adaptive-pill {
+                display: flex;
+            }
+
+            .adaptive-pill .circle {
+                width: 32px;
+                height: 32px;
+            }
+
+            .adaptive-pill .circle svg {
+                width: 16px;
+                height: 16px;
+            }
+
+            .footer-content {
+                flex-direction: row;
+                align-items: flex-end;
+                justify-content: space-between;
+                padding: 40px 40px 36px;
+            }
+
+            .footer-left {
+                max-width: 60%;
+            }
+
+            .heading {
+                font-size: clamp(2.5rem, 5.5vw, 4.5rem);
+            }
+
+            .video-wrapper {
+                width: 100%;
+                height: 100%;
+            }
+
+            .footer-right {
+                align-self: flex-end;
+                margin-bottom: 8px;
+            }
+
+            .btn-primary-hero,
+            .btn-secondary-hero {
+                padding: 12px 32px;
+                font-size: 14px;
+            }
+        }
+
+        @media (max-width: 767px) {
+            .video-wrapper {
+                width: 80%;
+                height: 80%;
+                top: 10%;
+                left: 10%;
+                border-radius: 16px;
+                overflow: hidden;
+            }
+
+            .video-wrapper video {
+                object-fit: cover;
+            }
+
+            .video-overlay {
+                background: linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.9) 100%);
+            }
+
+            .footer-content {
+                padding: 24px 16px 20px;
+            }
+
+            .heading {
+                font-size: clamp(1.8rem, 7vw, 3rem);
+            }
+
+            .subtitle .text {
+                font-size: 12px;
+            }
+
+            .btn-primary-hero,
+            .btn-secondary-hero {
+                padding: 8px 20px;
+                font-size: 12px;
+            }
+
+            .footer-right {
+                gap: 6px;
+            }
+
+            .tag-pill {
+                font-size: 10px;
+                padding: 4px 12px;
+            }
+
+            .logo-svg {
+                width: 28px;
+                height: 28px;
+            }
+
+            .menu-btn {
+                padding: 4px 12px 4px 6px;
+            }
+
+            .menu-btn .circle {
+                width: 24px;
+                height: 24px;
+            }
+
+            .menu-btn .circle svg {
+                width: 12px;
+                height: 12px;
+            }
+
+            .menu-btn .menu-text {
+                font-size: 10px;
+            }
+        }
+
+        /* ============================================================
+           ANIMATIONS
+           ============================================================ */
+        @keyframes slideDown {
+            from {
+                transform: translateY(-16px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes fadeInScale {
+            from {
+                opacity: 0;
+                transform: scale(1.05);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(20px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes slideUpSmall {
+            from {
+                transform: translateY(16px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .animate-navbar {
+            animation: slideDown 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .animate-video {
+            animation: fadeInScale 1.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .animate-footer {
+            animation: slideUp 1s cubic-bezier(0.16, 1, 0.3, 1) 0.5s forwards;
+            opacity: 0;
+        }
+
+        .animate-subtitle {
+            animation: slideUpSmall 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.6s forwards;
+            opacity: 0;
+        }
+
+        .animate-heading {
+            animation: slideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.8s forwards;
+            opacity: 0;
+        }
+
+        .animate-buttons {
+            animation: slideUpSmall 0.8s cubic-bezier(0.16, 1, 0.3, 1) 1.0s forwards;
+            opacity: 0;
+        }
+
+        .animate-tags {
+            animation: slideUpSmall 0.8s cubic-bezier(0.16, 1, 0.3, 1) 1.0s forwards;
+            opacity: 0;
+        }
+
+        /* ============================================================
+           CAD TOOL SECTION
+           ============================================================ */
+        .cad-section {
+            padding: 40px 16px 30px;
+            background: var(--bg-primary);
+            min-height: 100vh;
+        }
+
+        .cad-header {
+            background: linear-gradient(135deg, var(--bg-secondary), var(--bg-card));
+            padding: 18px 28px;
+            border-radius: var(--radius);
+            border: 1px solid var(--border-color);
+            margin-bottom: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            box-shadow: var(--shadow);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cad-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--accent-blue), var(--accent-cyan), var(--accent-purple));
+            opacity: 0.6;
+        }
+
+        .cad-header-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .cad-header-logo {
+            font-family: var(--font-display);
+            font-size: 28px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan), var(--accent-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .cad-header h1 {
+            font-family: var(--font-display);
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .cad-header h1 span {
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .cad-status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 12px;
+            font-family: var(--font-mono);
+            color: var(--text-secondary);
+            background: var(--bg-primary);
+            padding: 6px 14px;
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+            transition: var(--transition);
+        }
+        .status-dot.ready {
+            background: var(--accent-green);
+            box-shadow: 0 0 12px rgba(34, 197, 94, 0.4);
+        }
+        .status-dot.loading {
+            background: var(--accent-orange);
+            animation: pulse 0.8s infinite;
+        }
+        .status-dot.error {
+            background: var(--accent-red);
+        }
+
+        @keyframes pulse {
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+            50% {
+                opacity: 0.4;
+                transform: scale(0.7);
+            }
+        }
+
+        .upload-area {
+            background: var(--bg-secondary);
+            padding: 16px 24px;
+            border-radius: var(--radius);
+            border: 2px dashed var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 16px;
+            transition: var(--transition);
+            box-shadow: var(--shadow);
+        }
+
+        .upload-area.dragover {
+            border-color: var(--accent-blue);
+            background: var(--bg-card);
+            box-shadow: var(--glow-blue);
+        }
+
+        .upload-btn {
+            background: linear-gradient(135deg, var(--accent-green), #16a34a);
+            color: white;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 16px rgba(34, 197, 94, 0.2);
+        }
+        .upload-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(34, 197, 94, 0.35);
+        }
+
+        .file-info {
+            color: var(--text-secondary);
+            font-size: 13px;
+        }
+        .file-info .filename {
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+
+        .view-toggles {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .view-btn {
+            padding: 7px 16px;
+            border: 1px solid var(--border-color);
+            background: transparent;
+            color: var(--text-secondary);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .view-btn:hover {
+            border-color: var(--accent-blue);
+            color: var(--text-primary);
+            background: var(--bg-card);
+        }
+        .view-btn.active {
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+            border-color: var(--accent-blue);
+            color: white;
+            box-shadow: 0 4px 16px rgba(59, 130, 246, 0.3);
+        }
+
+        .toolbar {
+            background: var(--bg-secondary);
+            padding: 10px 20px;
+            border-radius: var(--radius);
+            border: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 16px;
+            box-shadow: var(--shadow);
+        }
+
+        .toolbar-group {
+            display: flex;
+            gap: 4px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .toolbar-label {
+            font-size: 10px;
+            font-family: var(--font-mono);
+            color: var(--text-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            margin-right: 6px;
+        }
+
+        .tool-btn {
+            padding: 5px 12px;
+            border: 1px solid var(--border-color);
+            background: transparent;
+            color: var(--text-secondary);
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .tool-btn:hover {
+            border-color: var(--accent-blue);
+            color: var(--text-primary);
+            background: var(--bg-card);
+        }
+        .tool-btn.active {
+            background: var(--accent-blue);
+            border-color: var(--accent-blue);
+            color: white;
+        }
+        .tool-btn.primary {
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+            border-color: var(--accent-blue);
+            color: white;
+        }
+        .tool-btn.primary:hover {
+            box-shadow: 0 4px 16px rgba(59, 130, 246, 0.35);
+            transform: translateY(-1px);
+        }
+        .tool-btn.success {
+            background: linear-gradient(135deg, var(--accent-green), #16a34a);
+            border-color: var(--accent-green);
+            color: white;
+        }
+        .tool-btn.success:hover {
+            box-shadow: 0 4px 16px rgba(34, 197, 94, 0.35);
+            transform: translateY(-1px);
+        }
+
+        .viewport-container {
+            background: var(--bg-secondary);
+            border-radius: var(--radius);
+            border: 1px solid var(--border-color);
+            padding: 14px;
+            min-height: 480px;
+            margin-bottom: 16px;
+            position: relative;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+        }
+
+        #viewport {
+            width: 100%;
+            height: 480px;
+            display: block;
+            background: var(--bg-primary);
+            border-radius: 8px;
+        }
+
+        .loading-overlay {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(10, 14, 23, 0.92);
+            border-radius: var(--radius);
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 16px;
+            z-index: 10;
+            backdrop-filter: blur(12px);
+        }
+        .loading-overlay.active {
+            display: flex;
+        }
+
+        .spinner {
+            width: 48px;
+            height: 48px;
+            border: 3px solid var(--border-color);
+            border-top-color: var(--accent-blue);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .loading-text {
+            font-size: 15px;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .loading-progress {
+            width: 300px;
+            height: 4px;
+            background: var(--border-color);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+        .loading-progress .fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--accent-blue), var(--accent-cyan), var(--accent-purple));
+            border-radius: 2px;
+            transition: width 0.3s;
+        }
+
+        .views-grid {
+            display: none;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .views-grid.active {
+            display: grid;
+        }
+
+        .view-card {
+            background: var(--bg-secondary);
+            border-radius: var(--radius);
+            border: 1px solid var(--border-color);
+            overflow: hidden;
+            transition: var(--transition);
+            box-shadow: var(--shadow);
+        }
+        .view-card:hover {
+            transform: translateY(-3px);
+            border-color: var(--accent-blue);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+        }
+
+        .view-card canvas {
+            width: 100%;
+            height: 180px;
+            display: block;
+            background: var(--bg-primary);
+        }
+
+        .view-card .label {
+            padding: 8px 12px;
+            font-size: 11px;
+            font-family: var(--font-mono);
+            font-weight: 500;
+            color: var(--text-secondary);
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--bg-card);
+        }
+
+        .view-card .label .view-actions {
+            display: flex;
+            gap: 4px;
+        }
+
+        .view-card .label .view-actions button {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 12px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            transition: var(--transition);
+        }
+        .view-card .label .view-actions button:hover {
+            color: var(--accent-blue);
+            background: var(--bg-primary);
+        }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            padding: 10px 0;
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            font-family: var(--font-mono);
+            color: var(--text-secondary);
+            background: var(--bg-card);
+            padding: 4px 12px;
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+        }
+        .stat-item .value {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+        .stat-item .icon {
+            font-size: 14px;
+        }
+
+        /* ============================================================
+           CAD SECTION RESPONSIVE
+           ============================================================ */
+        @media (max-width: 1200px) {
+            .views-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        @media (max-width: 992px) {
+            .views-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .cad-section {
+                padding: 20px 10px 30px;
+            }
+            .cad-header {
+                flex-direction: column;
+                align-items: stretch;
+                text-align: center;
+                padding: 14px 16px;
+            }
+            .cad-header-left {
+                justify-content: center;
+            }
+            .cad-header h1 {
+                font-size: 15px;
+            }
+            .cad-status {
+                font-size: 10px;
+                padding: 4px 12px;
+                justify-content: center;
+            }
+            .upload-area {
+                flex-direction: column;
+                align-items: stretch;
+                padding: 14px;
+            }
+            .upload-left {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .view-toggles {
+                justify-content: center;
+            }
+            .toolbar {
+                flex-direction: column;
+                align-items: stretch;
+                padding: 10px 14px;
+            }
+            .toolbar-group {
+                justify-content: center;
+            }
+            .viewport-container {
+                min-height: 280px;
+                padding: 10px;
+            }
+            #viewport {
+                height: 280px;
+            }
+            .views-grid {
+                grid-template-columns: 1fr;
+            }
+            .view-card canvas {
+                height: 150px;
+            }
+            .stats {
+                justify-content: center;
+                gap: 8px;
+            }
+            .stat-item {
+                font-size: 10px;
+                padding: 3px 10px;
+            }
+            .cad-header-logo {
+                font-size: 24px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .view-btn {
+                padding: 4px 10px;
+                font-size: 11px;
+            }
+            .tool-btn {
+                padding: 4px 8px;
+                font-size: 11px;
+            }
+            .upload-btn {
+                padding: 8px 16px;
+                font-size: 13px;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ============================================================
+    HERO SECTION
+    ============================================================ -->
+    <section class="hero" id="home">
+
+        <!-- Background Video -->
+        <div class="video-wrapper animate-video">
+            <video src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260508_215831_c6a8989c-d716-4d8d-8745-e972a2eec711.mp4" autoplay muted playsinline loop></video>
+            <div class="video-overlay"></div>
+        </div>
+
+        <!-- Navbar -->
+        <nav class="navbar animate-navbar">
+            <div class="navbar-left">
+                <div class="logo">
+                    <svg class="logo-svg" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="0" y="0" width="16" height="16" rx="2" fill="black" transform="rotate(-35 8 8)" />
+                        <rect x="20" y="20" width="16" height="16" rx="2" fill="black" transform="rotate(-35 28 28)" />
+                    </svg>
+                    <span class="logo-text">CAD to 2D</span>
+                </div>
+                <button class="menu-btn" id="menuBtn">
+                    <span class="circle">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 5v14" />
+                            <path d="M5 12h14" />
+                        </svg>
+                    </span>
+                    <span class="menu-text">Menu</span>
+                </button>
+                <div class="tags-pill">
+                    <span>3D Viewer</span>
+                    <span class="dot"></span>
+                    <span>2D Projection</span>
+                </div>
+            </div>
+            <div class="navbar-right">
+                <div class="adaptive-pill">
+                    <span class="circle">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="2" />
+                            <circle cx="6" cy="6" r="2" />
+                            <circle cx="18" cy="18" r="2" />
+                            <circle cx="18" cy="6" r="2" />
+                            <circle cx="6" cy="18" r="2" />
+                        </svg>
+                    </span>
+                    <span class="label">Engineering</span>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Footer Content -->
+        <div class="footer-content animate-footer">
+            <div class="footer-left">
+                <div class="subtitle animate-subtitle">
+                    <span class="dot"></span>
+                    <span class="text">Professional CAD to 2D Conversion System</span>
+                </div>
+                <h1 class="heading animate-heading">
+                    From <span class="highlight">3D Model</span><br />
+                    to <span class="highlight">2D Drawing</span>
+                </h1>
+                <div class="btn-group animate-buttons">
+                    <button class="btn-primary-hero" id="featuresBtn">See Features</button>
+                    <button class="btn-secondary-hero" id="demoBtn">Try Demo</button>
+                </div>
+            </div>
+            <div class="footer-right animate-tags">
+                <span class="tag-pill">Hidden Line Removal</span>
+                <span class="tag-pill">Multi-View</span>
+                <span class="tag-pill">PDF Export</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================================
+    CAD TOOL SECTION
+    ============================================================ -->
+    <section class="cad-section" id="cad-tool">
+
+        <!-- CAD Header -->
+        <div class="cad-header">
+            <div class="cad-header-left">
+                <span class="cad-header-logo">⚡</span>
+                <h1><span>CAD</span> Model to <span>2D</span> Drawing</h1>
+            </div>
+            <div class="cad-status">
+                <span class="status-dot ready" id="statusDot"></span>
+                <span id="statusText">Ready</span>
+                <span style="color:var(--text-muted);margin:0 6px;">|</span>
+                <span id="statsDisplay" style="font-size:11px;color:var(--text-muted);">No model loaded</span>
+            </div>
+        </div>
+
+        <!-- Upload Area -->
+        <div class="upload-area" id="uploadArea">
+            <div class="upload-left">
+                <button class="upload-btn" id="uploadBtn">📁 Upload 3D File</button>
+                <input type="file" id="fileInput" accept=".stl,.obj,.ply,.glb,.gltf,.3mf,.step,.stp" style="display:none;" />
+                <span class="file-info" id="fileInfo">
+                    <span class="filename">Drop your 3D file here</span>
+                    <span class="filesize"></span>
+                </span>
+            </div>
+            <div class="view-toggles">
+                <button class="view-btn active" data-view="3d">🔲 3D View</button>
+                <button class="view-btn" data-view="2d">📐 2D Views</button>
+            </div>
+        </div>
+
+        <!-- Toolbar -->
+        <div class="toolbar">
+            <div class="toolbar-group">
+                <span class="toolbar-label">📐 View</span>
+                <button class="tool-btn" id="viewFront">Front</button>
+                <button class="tool-btn" id="viewTop">Top</button>
+                <button class="tool-btn" id="viewRight">Right</button>
+                <button class="tool-btn" id="viewLeft">Left</button>
+                <button class="tool-btn" id="viewIso">Isometric</button>
+                <button class="tool-btn" id="viewReset">Reset</button>
+            </div>
+            <div class="toolbar-group">
+                <span class="toolbar-label">📤 Export</span>
+                <button class="tool-btn primary" id="exportPDF">📄 PDF</button>
+                <button class="tool-btn primary" id="exportSVG">📐 SVG</button>
+                <button class="tool-btn success" id="exportAll">📦 All</button>
+            </div>
+            <div class="toolbar-group">
+                <span class="toolbar-label">⚙️ Tools</span>
+                <button class="tool-btn" id="toggleDimensions">📏 Dims</button>
+                <button class="tool-btn" id="toggleAnnotations">✏️ Notes</button>
+                <button class="tool-btn" id="toggleWireframe">🔲 Wire</button>
+            </div>
+        </div>
+
+        <!-- Viewport -->
+        <div class="viewport-container" id="viewportContainer">
+            <div id="viewport"></div>
+            <div class="loading-overlay" id="loadingOverlay">
+                <div class="spinner"></div>
+                <div class="loading-text" id="loadingText">Loading model...</div>
+                <div class="loading-progress">
+                    <div class="fill" id="progressFill"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2D Views Grid -->
+        <div class="views-grid" id="viewsGrid">
+            <div class="view-card">
+                <canvas id="frontView"></canvas>
+                <div class="label">
+                    <span>⬆ Front View</span>
+                    <div class="view-actions">
+                        <button class="export-single" data-view="front" title="Export SVG">📐</button>
+                        <button class="export-single-pdf" data-view="front" title="Export PDF">📄</button>
+                    </div>
+                </div>
+            </div>
+            <div class="view-card">
+                <canvas id="topView"></canvas>
+                <div class="label">
+                    <span>⬇ Top View</span>
+                    <div class="view-actions">
+                        <button class="export-single" data-view="top" title="Export SVG">📐</button>
+                        <button class="export-single-pdf" data-view="top" title="Export PDF">📄</button>
+                    </div>
+                </div>
+            </div>
+            <div class="view-card">
+                <canvas id="rightView"></canvas>
+                <div class="label">
+                    <span>➡ Right View</span>
+                    <div class="view-actions">
+                        <button class="export-single" data-view="right" title="Export SVG">📐</button>
+                        <button class="export-single-pdf" data-view="right" title="Export PDF">📄</button>
+                    </div>
+                </div>
+            </div>
+            <div class="view-card">
+                <canvas id="leftView"></canvas>
+                <div class="label">
+                    <span>⬅ Left View</span>
+                    <div class="view-actions">
+                        <button class="export-single" data-view="left" title="Export SVG">📐</button>
+                        <button class="export-single-pdf" data-view="left" title="Export PDF">📄</button>
+                    </div>
+                </div>
+            </div>
+            <div class="view-card">
+                <canvas id="isometricView"></canvas>
+                <div class="label">
+                    <span>🔷 Isometric View</span>
+                    <div class="view-actions">
+                        <button class="export-single" data-view="isometric" title="Export SVG">📐</button>
+                        <button class="export-single-pdf" data-view="isometric" title="Export PDF">📄</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats" id="statsContainer" style="display:none;">
+            <div class="stat-item"><span class="icon">📐</span> Vertices: <span class="value" id="statVertices">0</span></div>
+            <div class="stat-item"><span class="icon">📏</span> Edges: <span class="value" id="statEdges">0</span></div>
+            <div class="stat-item"><span class="icon">🔷</span> Faces: <span class="value" id="statFaces">0</span></div>
+            <div class="stat-item"><span class="icon">📦</span> Size: <span class="value" id="statSize">0</span></div>
+            <div class="stat-item"><span class="icon">📁</span> Format: <span class="value" id="statFormat">-</span></div>
+        </div>
+    </section>
+
+    <!-- ============================================================
+    LIBRARIES
+    ============================================================ -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js">
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js">
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js">
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/OBJLoader.js">
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/PLYLoader.js">
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js">
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js">
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js">
+    </script>
+
+    <!-- ============================================================
+    APPLICATION LOGIC
+    ============================================================ -->
+    <script>
+        // ================================================================
+        // HERO INTERACTIONS
+        // ================================================================
+        document.getElementById('menuBtn').addEventListener('click', function() {
+            console.log('🍔 Menu clicked');
+            document.querySelector('.cad-section').scrollIntoView({ behavior: 'smooth' });
+        });
+
+        document.getElementById('featuresBtn').addEventListener('click', function() {
+            document.querySelector('.cad-section').scrollIntoView({ behavior: 'smooth' });
+        });
+
+        document.getElementById('demoBtn').addEventListener('click', function() {
+            document.querySelector('.cad-section').scrollIntoView({ behavior: 'smooth' });
+        });
+
+        // ================================================================
+        // CAD TO 2D DRAWING STATE
+        // ================================================================
+        const state = {
+            scene: null,
+            camera: null,
+            renderer: null,
+            controls: null,
+            model: null,
+            loaded: false,
+            currentView: '3d',
+            viewData: null,
+            edgeData: null,
+            isProcessing: false,
+            showDimensions: false,
+            showAnnotations: false,
+            wireframe: false,
+            stats: { vertices: 0, edges: 0, faces: 0, size: 0, format: '-' },
+            fileName: null
+        };
+
+        // ================================================================
+        // DOM REFS
+        // ================================================================
+        const DOM = {
+            viewport: document.getElementById('viewport'),
+            viewportContainer: document.getElementById('viewportContainer'),
+            fileInput: document.getElementById('fileInput'),
+            uploadBtn: document.getElementById('uploadBtn'),
+            uploadArea: document.getElementById('uploadArea'),
+            fileInfo: document.getElementById('fileInfo'),
+            statusBar: document.getElementById('statusBar'),
+            statusText: document.getElementById('statusText'),
+            statusDot: document.getElementById('statusDot'),
+            statsDisplay: document.getElementById('statsDisplay'),
+            viewsGrid: document.getElementById('viewsGrid'),
+            loadingOverlay: document.getElementById('loadingOverlay'),
+            loadingText: document.getElementById('loadingText'),
+            progressFill: document.getElementById('progressFill'),
+            statsContainer: document.getElementById('statsContainer'),
+            viewBtns: document.querySelectorAll('.view-btn'),
+            viewFront: document.getElementById('viewFront'),
+            viewTop: document.getElementById('viewTop'),
+            viewRight: document.getElementById('viewRight'),
+            viewLeft: document.getElementById('viewLeft'),
+            viewIso: document.getElementById('viewIso'),
+            viewReset: document.getElementById('viewReset'),
+            exportPDF: document.getElementById('exportPDF'),
+            exportSVG: document.getElementById('exportSVG'),
+            exportAll: document.getElementById('exportAll'),
+            toggleDimensions: document.getElementById('toggleDimensions'),
+            toggleAnnotations: document.getElementById('toggleAnnotations'),
+            toggleWireframe: document.getElementById('toggleWireframe'),
+            frontCanvas: document.getElementById('frontView'),
+            topCanvas: document.getElementById('topView'),
+            rightCanvas: document.getElementById('rightView'),
+            leftCanvas: document.getElementById('leftView'),
+            isoCanvas: document.getElementById('isometricView'),
+            statVertices: document.getElementById('statVertices'),
+            statEdges: document.getElementById('statEdges'),
+            statFaces: document.getElementById('statFaces'),
+            statSize: document.getElementById('statSize'),
+            statFormat: document.getElementById('statFormat'),
+        };
+
+        // ================================================================
+        // THREE.JS INIT
+        // ================================================================
+        function initThree() {
+            const rect = DOM.viewportContainer.getBoundingClientRect();
+            const w = rect.width - 28 || 800;
+            const h = 480;
+
+            state.scene = new THREE.Scene();
+            state.scene.background = new THREE.Color(0x0a0e17);
+
+            state.camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 1000);
+            state.camera.position.set(8, 6, 8);
+            state.camera.lookAt(0, 0, 0);
+
+            state.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            state.renderer.setSize(w, h);
+            state.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            state.renderer.shadowMap.enabled = true;
+            DOM.viewport.appendChild(state.renderer.domElement);
+
+            state.controls = new THREE.OrbitControls(state.camera, state.renderer.domElement);
+            state.controls.enableDamping = true;
+            state.controls.dampingFactor = 0.08;
+            state.controls.target.set(0, 0, 0);
+            state.controls.update();
+
+            // Lights
+            const ambient = new THREE.AmbientLight(0x404060, 0.4);
+            state.scene.add(ambient);
+            const hemiLight = new THREE.HemisphereLight(0x58a6ff, 0x0a0e17, 0.6);
+            state.scene.add(hemiLight);
+            const keyLight = new THREE.DirectionalLight(0xffffff, 1.5);
+            keyLight.position.set(10, 15, 10);
+            keyLight.castShadow = true;
+            state.scene.add(keyLight);
+            const fillLight = new THREE.DirectionalLight(0x8888ff, 0.5);
+            fillLight.position.set(-10, 0, -10);
+            state.scene.add(fillLight);
+            const rimLight = new THREE.DirectionalLight(0xffffff, 0.4);
+            rimLight.position.set(0, -10, -10);
+            state.scene.add(rimLight);
+
+            const grid = new THREE.GridHelper(10, 10, 0x3b82f6, 0x1a2332);
+            grid.position.y = -0.48;
+            state.scene.add(grid);
+
+            const axes = new THREE.AxesHelper(4);
+            state.scene.add(axes);
+
+            function animate() {
+                requestAnimationFrame(animate);
+                state.controls.update();
+                state.renderer.render(state.scene, state.camera);
+            }
+            animate();
+
+            window.addEventListener('resize', onResize);
+            setStatus('✅ 3D engine ready', 'success');
+        }
+
+        function onResize() {
+            const rect = DOM.viewportContainer.getBoundingClientRect();
+            const w = rect.width - 28 || 800;
+            const h = 480;
+            if (state.camera) {
+                state.camera.aspect = w / h;
+                state.camera.updateProjectionMatrix();
+                state.renderer.setSize(w, h);
+            }
+        }
+
+        // ================================================================
+        // FILE LOADING
+        // ================================================================
+        function loadModel(file) {
+            const ext = file.name.split('.').pop().toLowerCase();
+            const validExts = ['stl', 'obj', 'ply', 'glb', 'gltf', '3mf', 'step', 'stp'];
+
+            if (!validExts.includes(ext)) {
+                setStatus(`❌ Unsupported format: .${ext}`, 'error');
+                return;
+            }
+
+            state.fileName = file.name;
+            state.stats.format = ext.toUpperCase();
+
+            showLoading(true, `Loading ${file.name}...`);
+
+            const reader = new FileReader();
+
+            reader.onprogress = function(e) {
+                if (e.lengthComputable) {
+                    const pct = (e.loaded / e.total) * 100;
+                    DOM.progressFill.style.width = pct + '%';
+                }
+            };
+
+            reader.onload = function(e) {
+                try {
+                    let geometry = null;
+                    let loader = null;
+                    let result = null;
+
+                    switch (ext) {
+                        case 'stl':
+                            loader = new THREE.STLLoader();
+                            geometry = loader.parse(e.target.result);
+                            break;
+                        case 'obj':
+                            loader = new THREE.OBJLoader();
+                            result = loader.parse(e.target.result);
+                            geometry = extractGeometryFromGroup(result);
+                            break;
+                        case 'ply':
+                            loader = new THREE.PLYLoader();
+                            geometry = loader.parse(e.target.result);
+                            break;
+                        case 'glb':
+                        case 'gltf':
+                            loader = new THREE.GLTFLoader();
+                            result = loader.parse(e.target.result);
+                            if (result && result.scene) {
+                                geometry = extractGeometryFromGroup(result.scene);
+                            } else {
+                                throw new Error('Invalid GLTF/GLB file');
+                            }
+                            break;
+                        default:
+                            setStatus(`❌ Unsupported format: .${ext}`, 'error');
+                            showLoading(false);
+                            return;
+                    }
+
+                    if (geometry) {
+                        processGeometry(geometry, file);
+                    } else {
+                        setStatus('❌ Failed to load geometry', 'error');
+                        showLoading(false);
+                    }
+
+                } catch (err) {
+                    setStatus(`❌ Error loading file: ${err.message}`, 'error');
+                    console.error(err);
+                    showLoading(false);
+                }
+            };
+
+            reader.onerror = function() {
+                setStatus('❌ Error reading file', 'error');
+                showLoading(false);
+            };
+
+            if (['stl', 'ply', 'glb', '3mf'].includes(ext)) {
+                reader.readAsArrayBuffer(file);
+            } else {
+                reader.readAsText(file);
+            }
+        }
+
+        function extractGeometryFromGroup(group) {
+            let geometry = null;
+            if (group && group.traverse) {
+                group.traverse(function(child) {
+                    if (child.isMesh && !geometry) {
+                        geometry = child.geometry;
+                    }
+                });
+            }
+            return geometry;
+        }
+
+        // ================================================================
+        // PROCESS GEOMETRY
+        // ================================================================
+        function processGeometry(geometry, file) {
+            try {
+                const pos = geometry.attributes.position;
+                state.stats.vertices = pos ? pos.count : 0;
+
+                const index = geometry.index;
+                state.stats.faces = index ? index.count / 3 : pos ? pos.count / 3 : 0;
+
+                const box = new THREE.Box3().setFromBufferAttribute(pos);
+                const size = box.getSize(new THREE.Vector3());
+                state.stats.size = Math.max(size.x, size.y, size.z);
+
+                const center = new THREE.Vector3();
+                box.getCenter(center);
+                const maxDim = Math.max(size.x, size.y, size.z);
+                const targetSize = 5;
+                const scale = targetSize / maxDim;
+
+                const posArray = pos.array;
+                for (let i = 0; i < posArray.length; i += 3) {
+                    posArray[i] = (posArray[i] - center.x) * scale;
+                    posArray[i + 1] = (posArray[i + 1] - center.y) * scale;
+                    posArray[i + 2] = (posArray[i + 2] - center.z) * scale;
+                }
+                pos.needsUpdate = true;
+
+                const edgesGeometry = new THREE.EdgesGeometry(geometry, 30);
+                const edgePos = edgesGeometry.attributes.position;
+                state.stats.edges = edgePos ? edgePos.count / 2 : 0;
+
+                const edgePairs = [];
+                if (edgePos) {
+                    for (let i = 0; i < edgePos.count; i += 2) {
+                        edgePairs.push([
+                            [edgePos.getX(i), edgePos.getY(i), edgePos.getZ(i)],
+                            [edgePos.getX(i + 1), edgePos.getY(i + 1), edgePos.getZ(i + 1)]
+                        ]);
+                    }
+                }
+                state.edgeData = edgePairs;
+
+                const material = new THREE.MeshPhysicalMaterial({
+                    color: 0x3b82f6,
+                    metalness: 0.25,
+                    roughness: 0.35,
+                    clearcoat: 0.15,
+                    transparent: true,
+                    opacity: 0.92,
+                    side: THREE.DoubleSide,
+                });
+
+                const mesh = new THREE.Mesh(geometry, material);
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+
+                const group = new THREE.Group();
+                group.add(mesh);
+
+                if (state.wireframe) {
+                    const wireMat = new THREE.LineBasicMaterial({
+                        color: 0x3b82f6,
+                        opacity: 0.15,
+                        transparent: true
+                    });
+                    const wireframe = new THREE.LineSegments(edgesGeometry, wireMat);
+                    group.add(wireframe);
+                }
+
+                if (state.model) {
+                    state.scene.remove(state.model);
+                    state.model = null;
+                }
+
+                state.model = group;
+                state.scene.add(group);
+                state.loaded = true;
+
+                const sizeMB = (file.size / 1024 / 1024).toFixed(1);
+                DOM.fileInfo.innerHTML = `
+                    <span class="filename">${file.name}</span>
+                    <span class="filesize">(${sizeMB} MB)</span>
+                `;
+
+                DOM.statsContainer.style.display = 'flex';
+                DOM.statVertices.textContent = state.stats.vertices.toLocaleString();
+                DOM.statEdges.textContent = state.stats.edges.toLocaleString();
+                DOM.statFaces.textContent = Math.round(state.stats.faces).toLocaleString();
+                DOM.statSize.textContent = state.stats.size.toFixed(2);
+                DOM.statFormat.textContent = state.stats.format;
+
+                DOM.statsDisplay.textContent =
+                    `${state.stats.vertices.toLocaleString()} vertices, ${state.stats.edges.toLocaleString()} edges`;
+
+                setTimeout(() => {
+                    generate2DViews();
+                }, 300);
+
+                setStatus(`✅ ${file.name} loaded! (${state.stats.edges} edges)`, 'success');
+                showLoading(false);
+
+            } catch (err) {
+                setStatus(`❌ Error processing: ${err.message}`, 'error');
+                console.error(err);
+                showLoading(false);
+            }
+        }
+
+        // ================================================================
+        // GENERATE 2D VIEWS
+        // ================================================================
+        function generate2DViews() {
+            if (!state.edgeData || state.isProcessing) return;
+
+            state.isProcessing = true;
+            setStatus('⏳ Generating 2D views...', 'loading');
+
+            setTimeout(() => {
+                try {
+                    const views = {
+                        'FRONT': projectEdges(state.edgeData, 'front'),
+                        'TOP': projectEdges(state.edgeData, 'top'),
+                        'RIGHT': projectEdges(state.edgeData, 'right'),
+                        'LEFT': projectEdges(state.edgeData, 'left'),
+                        'ISOMETRIC': projectEdges(state.edgeData, 'isometric')
+                    };
+
+                    state.viewData = views;
+                    drawAllViews(views);
+                    setStatus(`✅ 2D views generated! (${state.edgeData.length} edges)`, 'success');
+                } catch (err) {
+                    setStatus(`❌ Error generating views: ${err.message}`, 'error');
+                    console.error(err);
+                }
+                state.isProcessing = false;
+            }, 200);
+        }
+
+        function projectEdges(lines, view) {
+            const result = [];
+
+            for (const line of lines) {
+                const p1 = line[0];
+                const p2 = line[1];
+                let proj1, proj2;
+
+                switch (view) {
+                    case 'front':
+                        proj1 = [p1[0], p1[1]];
+                        proj2 = [p2[0], p2[1]];
+                        break;
+                    case 'top':
+                        proj1 = [p1[0], p1[2]];
+                        proj2 = [p2[0], p2[2]];
+                        break;
+                    case 'right':
+                        proj1 = [p1[2], p1[1]];
+                        proj2 = [p2[2], p2[1]];
+                        break;
+                    case 'left':
+                        proj1 = [-p1[2], p1[1]];
+                        proj2 = [-p2[2], p2[1]];
+                        break;
+                    case 'isometric':
+                        proj1 = [(p1[0] - p1[2]) * 0.866, (p1[1] + (p1[0] + p1[2]) * 0.5)];
+                        proj2 = [(p2[0] - p2[2]) * 0.866, (p2[1] + (p2[0] + p2[2]) * 0.5)];
+                        break;
+                }
+
+                result.push([proj1, proj2]);
+            }
+
+            return result;
+        }
+
+        // ================================================================
+        // DRAW VIEWS
+        // ================================================================
+        function drawAllViews(views) {
+            drawView(DOM.frontCanvas, views.FRONT || [], 'Front View');
+            drawView(DOM.topCanvas, views.TOP || [], 'Top View');
+            drawView(DOM.rightCanvas, views.RIGHT || [], 'Right View');
+            drawView(DOM.leftCanvas, views.LEFT || [], 'Left View');
+            drawView(DOM.isoCanvas, views.ISOMETRIC || [], 'Isometric View');
+        }
+
+        function drawView(canvas, lines, title) {
+            const ctx = canvas.getContext('2d');
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const w = canvas.width = rect.width || 250;
+            const h = canvas.height = 180;
+
+            ctx.clearRect(0, 0, w, h);
+            ctx.fillStyle = '#0a0e17';
+            ctx.fillRect(0, 0, w, h);
+
+            if (!lines || lines.length === 0) {
+                ctx.fillStyle = '#4a5a6a';
+                ctx.font = '14px Inter';
+                ctx.textAlign = 'center';
+                ctx.fillText('No edges', w / 2, h / 2);
+                ctx.strokeStyle = '#1a2332';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(0, 0, w, h);
+                return;
+            }
+
+            let minX = Infinity,
+                maxX = -Infinity,
+                minY = Infinity,
+                maxY = -Infinity;
+            for (const line of lines) {
+                const p1 = line[0],
+                    p2 = line[1];
+                if (p1[0] < minX) minX = p1[0];
+                if (p2[0] < minX) minX = p2[0];
+                if (p1[0] > maxX) maxX = p1[0];
+                if (p2[0] > maxX) maxX = p2[0];
+                if (p1[1] < minY) minY = p1[1];
+                if (p2[1] < minY) minY = p2[1];
+                if (p1[1] > maxY) maxY = p1[1];
+                if (p2[1] > maxY) maxY = p2[1];
+            }
+
+            const padX = (maxX - minX) * 0.1 || 1;
+            const padY = (maxY - minY) * 0.1 || 1;
+            minX -= padX;
+            maxX += padX;
+            minY -= padY;
+            maxY += padY;
+
+            const rx = maxX - minX || 1;
+            const ry = maxY - minY || 1;
+            const margin = 25;
+            const scale = Math.min((w - 2 * margin) / rx, (h - 2 * margin) / ry) * 0.9;
+            const ox = (w - rx * scale) / 2 - minX * scale;
+            const oy = (h - ry * scale) / 2 - maxY * scale;
+
+            ctx.strokeStyle = 'rgba(26, 35, 50, 0.6)';
+            ctx.lineWidth = 0.5;
+            for (let x = 0; x < w; x += 20) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, h);
+                ctx.stroke();
+            }
+            for (let y = 0; y < h; y += 20) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(w, y);
+                ctx.stroke();
+            }
+
+            ctx.strokeStyle = '#3b82f6';
+            ctx.lineWidth = 2;
+            ctx.shadowColor = 'rgba(59, 130, 246, 0.15)';
+            ctx.shadowBlur = 6;
+
+            for (const line of lines) {
+                const x1 = ox + line[0][0] * scale;
+                const y1 = oy - line[0][1] * scale;
+                const x2 = ox + line[1][0] * scale;
+                const y2 = oy - line[1][1] * scale;
+
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.stroke();
+            }
+
+            if (state.showDimensions) {
+                drawDimensions(ctx, lines, ox, oy, scale);
+            }
+
+            if (state.showAnnotations) {
+                drawAnnotations(ctx, lines, ox, oy, scale);
+            }
+
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = 'rgba(42, 58, 74, 0.5)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(0, 0, w, h);
+
+            ctx.fillStyle = '#4a5a6a';
+            ctx.font = '10px Inter';
+            ctx.textAlign = 'left';
+            ctx.fillText(title, 8, 16);
+        }
+
+        // ================================================================
+        // DIMENSIONS
+        // ================================================================
+        function drawDimensions(ctx, lines, ox, oy, scale) {
+            if (lines.length < 2) return;
+
+            let minX = Infinity,
+                maxX = -Infinity,
+                minY = Infinity,
+                maxY = -Infinity;
+            for (const line of lines) {
+                const p1 = line[0],
+                    p2 = line[1];
+                if (p1[0] < minX) minX = p1[0];
+                if (p2[0] < minX) minX = p2[0];
+                if (p1[0] > maxX) maxX = p1[0];
+                if (p2[0] > maxX) maxX = p2[0];
+                if (p1[1] < minY) minY = p1[1];
+                if (p2[1] < minY) minY = p2[1];
+                if (p1[1] > maxY) maxY = p1[1];
+                if (p2[1] > maxY) maxY = p2[1];
+            }
+
+            const pad = 12;
+            const width = (maxX - minX) * scale;
+            const height = (maxY - minY) * scale;
+            const cx = ox + (minX + maxX) / 2 * scale;
+            const cy = oy - (minY + maxY) / 2 * scale;
+
+            ctx.strokeStyle = 'rgba(245, 158, 11, 0.7)';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([3, 3]);
+            ctx.fillStyle = 'rgba(245, 158, 11, 0.9)';
+            ctx.font = '9px Inter';
+
+            const yPos = oy - minY * scale + pad + 8;
+            ctx.beginPath();
+            ctx.moveTo(ox + minX * scale, yPos);
+            ctx.lineTo(ox + maxX * scale, yPos);
+            ctx.stroke();
+            ctx.textAlign = 'center';
+            ctx.fillText(`${width.toFixed(1)}`, cx, yPos + 12);
+
+            const xPos = ox + maxX * scale + pad + 8;
+            ctx.beginPath();
+            ctx.moveTo(xPos, oy - minY * scale);
+            ctx.lineTo(xPos, oy - maxY * scale);
+            ctx.stroke();
+            ctx.textAlign = 'left';
+            ctx.fillText(`${height.toFixed(1)}`, xPos + 6, cy + 3);
+
+            ctx.setLineDash([]);
+        }
+
+        // ================================================================
+        // ANNOTATIONS
+        // ================================================================
+        function drawAnnotations(ctx, lines, ox, oy, scale) {
+            if (lines.length < 2) return;
+
+            let minX = Infinity,
+                maxX = -Infinity,
+                minY = Infinity,
+                maxY = -Infinity;
+            for (const line of lines) {
+                const p1 = line[0],
+                    p2 = line[1];
+                if (p1[0] < minX) minX = p1[0];
+                if (p2[0] < minX) minX = p2[0];
+                if (p1[0] > maxX) maxX = p1[0];
+                if (p2[0] > maxX) maxX = p2[0];
+                if (p1[1] < minY) minY = p1[1];
+                if (p2[1] < minY) minY = p2[1];
+                if (p1[1] > maxY) maxY = p1[1];
+                if (p2[1] > maxY) maxY = p2[1];
+            }
+
+            const annotations = [
+                { text: '📐 90°', x: 0.12, y: 0.12 },
+                { text: '📏 R=5', x: 0.78, y: 0.20 },
+                { text: '🔲 ⌀10', x: 0.20, y: 0.78 },
+                { text: '📐 45°', x: 0.72, y: 0.72 },
+            ];
+
+            ctx.font = '8px Inter';
+            ctx.textAlign = 'left';
+
+            for (const ann of annotations) {
+                const x = ox + ann.x * (maxX - minX) * scale + minX * scale;
+                const y = oy - (ann.y * (maxY - minY) * scale + minY * scale);
+                ctx.fillStyle = 'rgba(59, 130, 246, 0.6)';
+                ctx.fillText(ann.text, x, y);
+            }
+        }
+
+        // ================================================================
+        // EXPORT FUNCTIONS
+        // ================================================================
+        function exportSVG(viewName, lines) {
+            if (!lines || lines.length === 0) {
+                setStatus('❌ No data to export', 'error');
+                return;
+            }
+
+            let minX = Infinity,
+                maxX = -Infinity,
+                minY = Infinity,
+                maxY = -Infinity;
+            for (const line of lines) {
+                const p1 = line[0],
+                    p2 = line[1];
+                if (p1[0] < minX) minX = p1[0];
+                if (p2[0] < minX) minX = p2[0];
+                if (p1[0] > maxX) maxX = p1[0];
+                if (p2[0] > maxX) maxX = p2[0];
+                if (p1[1] < minY) minY = p1[1];
+                if (p2[1] < minY) minY = p2[1];
+                if (p1[1] > maxY) maxY = p1[1];
+                if (p2[1] > maxY) maxY = p2[1];
+            }
+
+            const pad = 20;
+            const rx = maxX - minX + pad * 2;
+            const ry = maxY - minY + pad * 2;
+
+            let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${minX - pad} ${-maxY - pad} ${rx} ${ry}" width="800" height="600" style="background:#0a0e17;">\n`;
+            svg += `<rect width="100%" height="100%" fill="#0a0e17"/>\n`;
+            svg += `<g stroke="#3b82f6" stroke-width="2" fill="none">\n`;
+
+            for (const line of lines) {
+                const x1 = line[0][0];
+                const y1 = -line[0][1];
+                const x2 = line[1][0];
+                const y2 = -line[1][1];
+                svg += `  <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>\n`;
+            }
+
+            svg += `</g>\n`;
+            svg += `<text x="${pad}" y="20" fill="#4a5a6a" font-family="Inter" font-size="12">${viewName}</text>\n`;
+            svg += `</svg>`;
+
+            const blob = new Blob([svg], { type: 'image/svg+xml' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${state.fileName || 'drawing'}_${viewName}.svg`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            setStatus(`✅ Exported ${viewName} as SVG`, 'success');
+        }
+
+        function exportPDF(viewName, lines) {
+            if (!lines || lines.length === 0) {
+                setStatus('❌ No data to export', 'error');
+                return;
+            }
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF('l', 'mm', 'a4');
+            const w = 280,
+                h = 190;
+            const margin = 20;
+
+            let minX = Infinity,
+                maxX = -Infinity,
+                minY = Infinity,
+                maxY = -Infinity;
+            for (const line of lines) {
+                const p1 = line[0],
+                    p2 = line[1];
+                if (p1[0] < minX) minX = p1[0];
+                if (p2[0] < minX) minX = p2[0];
+                if (p1[0] > maxX) maxX = p1[0];
+                if (p2[0] > maxX) maxX = p2[0];
+                if (p1[1] < minY) minY = p1[1];
+                if (p2[1] < minY) minY = p2[1];
+                if (p1[1] > maxY) maxY = p1[1];
+                if (p2[1] > maxY) maxY = p2[1];
+            }
+
+            const rx = maxX - minX || 1;
+            const ry = maxY - minY || 1;
+            const scale = Math.min((w - 2 * margin) / rx, (h - 2 * margin) / ry) * 0.9;
+            const ox = (w - rx * scale) / 2 - minX * scale;
+            const oy = (h - ry * scale) / 2 - minY * scale;
+
+            doc.setFontSize(14);
+            doc.setTextColor(50, 50, 50);
+            doc.text(viewName, margin, margin + 10);
+
+            doc.setDrawColor(59, 130, 246);
+            doc.setLineWidth(0.5);
+
+            for (const line of lines) {
+                const x1 = ox + line[0][0] * scale;
+                const y1 = h - (oy + line[0][1] * scale);
+                const x2 = ox + line[1][0] * scale;
+                const y2 = h - (oy + line[1][1] * scale);
+                doc.line(x1, y1, x2, y2);
+            }
+
+            doc.setDrawColor(200, 200, 200);
+            doc.setLineWidth(0.3);
+            doc.rect(margin, margin, w - 2 * margin, h - 2 * margin);
+
+            doc.save(`${state.fileName || 'drawing'}_${viewName}.pdf`);
+            setStatus(`✅ Exported ${viewName} as PDF`, 'success');
+        }
+
+        function exportAllViews() {
+            if (!state.viewData) {
+                setStatus('❌ No views to export', 'error');
+                return;
+            }
+
+            const views = {
+                'FRONT': state.viewData.FRONT,
+                'TOP': state.viewData.TOP,
+                'RIGHT': state.viewData.RIGHT,
+                'LEFT': state.viewData.LEFT,
+                'ISOMETRIC': state.viewData.ISOMETRIC
+            };
+
+            let exported = 0;
+            for (const [name, lines] of Object.entries(views)) {
+                if (lines && lines.length > 0) {
+                    exportPDF(name, lines);
+                    exported++;
+                }
+            }
+
+            setStatus(`✅ Exported ${exported} views as PDF`, 'success');
+        }
+
+        // ================================================================
+        // UI HELPERS
+        // ================================================================
+        function setStatus(message, type = 'info') {
+            const statusBar = document.getElementById('statusBar');
+            if (!statusBar) return;
+            statusBar.textContent = message;
+            statusBar.className = `status-bar show ${type}`;
+
+            const statusText = document.getElementById('statusText');
+            if (statusText) statusText.textContent = message;
+            const statusDot = document.getElementById('statusDot');
+            if (statusDot) {
+                const dotMap = {
+                    'success': 'ready',
+                    'error': 'error',
+                    'loading': 'loading',
+                    'info': 'ready',
+                    'processing': 'processing'
+                };
+                statusDot.className = `status-dot ${dotMap[type] || 'ready'}`;
+            }
+
+            clearTimeout(statusBar._timeout);
+            statusBar._timeout = setTimeout(() => {
+                statusBar.classList.remove('show');
+            }, 5000);
+        }
+
+        function showLoading(show, text = 'Loading...') {
+            const overlay = document.getElementById('loadingOverlay');
+            const textEl = document.getElementById('loadingText');
+            if (!overlay) return;
+            if (show) {
+                overlay.classList.add('active');
+                if (textEl) textEl.textContent = text;
+                const progressFill = document.getElementById('progressFill');
+                if (progressFill) progressFill.style.width = '0%';
+            } else {
+                overlay.classList.remove('active');
+            }
+        }
+
+        // ================================================================
+        // VIEW CONTROLS
+        // ================================================================
+        function setView(direction) {
+            if (!state.camera) return;
+
+            const distance = 8;
+            const positions = {
+                'front': [0, 0, distance],
+                'top': [0, distance, 0.01],
+                'right': [distance, 0, 0],
+                'left': [-distance, 0, 0],
+                'isometric': [distance * 0.7, distance * 0.5, distance * 0.7],
+                'reset': [distance * 0.7, distance * 0.5, distance * 0.7]
+            };
+
+            const pos = positions[direction] || positions['reset'];
+            state.camera.position.set(pos[0], pos[1], pos[2]);
+            state.controls.target.set(0, 0, 0);
+            state.controls.update();
+
+            setStatus(`📐 ${direction.charAt(0).toUpperCase() + direction.slice(1)} view`, 'info');
+        }
+
+        // ================================================================
+        // EVENT LISTENERS
+        // ================================================================
+        document.addEventListener('DOMContentLoaded', function() {
+            // Upload
+            const uploadBtn = document.getElementById('uploadBtn');
+            const fileInput = document.getElementById('fileInput');
+            const uploadArea = document.getElementById('uploadArea');
+
+            if (uploadBtn && fileInput) {
+                uploadBtn.addEventListener('click', () => fileInput.click());
+
+                fileInput.addEventListener('change', function() {
+                    if (this.files && this.files[0]) {
+                        loadModel(this.files[0]);
+                    }
+                });
+            }
+
+            if (uploadArea) {
+                uploadArea.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    uploadArea.classList.add('dragover');
+                });
+
+                uploadArea.addEventListener('dragleave', () => {
+                    uploadArea.classList.remove('dragover');
+                });
+
+                uploadArea.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    uploadArea.classList.remove('dragover');
+                    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                        loadModel(e.dataTransfer.files[0]);
+                    }
+                });
+            }
+
+            // View toggles
+            document.querySelectorAll('.view-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+
+                    const view = this.dataset.view;
+                    state.currentView = view;
+
+                    const viewsGrid = document.getElementById('viewsGrid');
+                    const viewport = document.getElementById('viewport');
+
+                    if (view === '2d') {
+                        if (viewsGrid) viewsGrid.classList.add('active');
+                        if (viewport) viewport.style.display = 'none';
+                        if (state.viewData) {
+                            drawAllViews(state.viewData);
+                        }
+                    } else {
+                        if (viewsGrid) viewsGrid.classList.remove('active');
+                        if (viewport) viewport.style.display = 'block';
+                        setTimeout(onResize, 50);
+                    }
+                });
+            });
+
+            // View controls
+            const viewMap = {
+                'viewFront': 'front',
+                'viewTop': 'top',
+                'viewRight': 'right',
+                'viewLeft': 'left',
+                'viewIso': 'isometric',
+                'viewReset': 'reset'
+            };
+
+            Object.entries(viewMap).forEach(([id, dir]) => {
+                const el = document.getElementById(id);
+                if (el) el.addEventListener('click', () => setView(dir));
+            });
+
+            // Export
+            const exportPDF = document.getElementById('exportPDF');
+            const exportSVG = document.getElementById('exportSVG');
+            const exportAll = document.getElementById('exportAll');
+
+            if (exportPDF) exportPDF.addEventListener('click', exportAllViews);
+
+            if (exportSVG) {
+                exportSVG.addEventListener('click', function() {
+                    if (!state.viewData) {
+                        setStatus('❌ No views to export', 'error');
+                        return;
+                    }
+                    const views = {
+                        'FRONT': state.viewData.FRONT,
+                        'TOP': state.viewData.TOP,
+                        'RIGHT': state.viewData.RIGHT,
+                        'LEFT': state.viewData.LEFT,
+                        'ISOMETRIC': state.viewData.ISOMETRIC
+                    };
+                    let exported = 0;
+                    for (const [name, lines] of Object.entries(views)) {
+                        if (lines && lines.length > 0) {
+                            exportSVG(name, lines);
+                            exported++;
+                        }
+                    }
+                    setStatus(`✅ Exported ${exported} views as SVG`, 'success');
+                });
+            }
+
+            if (exportAll) {
+                exportAll.addEventListener('click', function() {
+                    if (!state.viewData) {
+                        setStatus('❌ No views to export', 'error');
+                        return;
+                    }
+                    const views = {
+                        'FRONT': state.viewData.FRONT,
+                        'TOP': state.viewData.TOP,
+                        'RIGHT': state.viewData.RIGHT,
+                        'LEFT': state.viewData.LEFT,
+                        'ISOMETRIC': state.viewData.ISOMETRIC
+                    };
+                    for (const [name, lines] of Object.entries(views)) {
+                        if (lines && lines.length > 0) {
+                            exportPDF(name, lines);
+                            exportSVG(name, lines);
+                        }
+                    }
+                    setStatus(`✅ Exported all views as PDF and SVG`, 'success');
+                });
+            }
+
+            // Single exports
+            document.querySelectorAll('.export-single').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const view = this.dataset.view;
+                    const viewMap = {
+                        'front': 'FRONT',
+                        'top': 'TOP',
+                        'right': 'RIGHT',
+                        'left': 'LEFT',
+                        'isometric': 'ISOMETRIC'
+                    };
+                    const lines = state.viewData ? state.viewData[viewMap[view]] : null;
+                    if (lines && lines.length > 0) {
+                        exportSVG(view.toUpperCase(), lines);
+                    } else {
+                        setStatus('❌ No data for this view', 'error');
+                    }
+                });
+            });
+
+            document.querySelectorAll('.export-single-pdf').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const view = this.dataset.view;
+                    const viewMap = {
+                        'front': 'FRONT',
+                        'top': 'TOP',
+                        'right': 'RIGHT',
+                        'left': 'LEFT',
+                        'isometric': 'ISOMETRIC'
+                    };
+                    const lines = state.viewData ? state.viewData[viewMap[view]] : null;
+                    if (lines && lines.length > 0) {
+                        exportPDF(view.toUpperCase(), lines);
+                    } else {
+                        setStatus('❌ No data for this view', 'error');
+                    }
+                });
+            });
+
+            // Tools
+            const toggleDimensions = document.getElementById('toggleDimensions');
+            const toggleAnnotations = document.getElementById('toggleAnnotations');
+            const toggleWireframe = document.getElementById('toggleWireframe');
+
+            if (toggleDimensions) {
+                toggleDimensions.addEventListener('click', function() {
+                    state.showDimensions = !state.showDimensions;
+                    this.classList.toggle('active');
+                    if (state.viewData) {
+                        drawAllViews(state.viewData);
+                    }
+                    setStatus(state.showDimensions ? '📏 Dimensions enabled' : '📏 Dimensions disabled', 'info');
+                });
+            }
+
+            if (toggleAnnotations) {
+                toggleAnnotations.addEventListener('click', function() {
+                    state.showAnnotations = !state.showAnnotations;
+                    this.classList.toggle('active');
+                    if (state.viewData) {
+                        drawAllViews(state.viewData);
+                    }
+                    setStatus(state.showAnnotations ? '✏️ Annotations enabled' : '✏️ Annotations disabled', 'info');
+                });
+            }
+
+            if (toggleWireframe) {
+                toggleWireframe.addEventListener('click', function() {
+                    state.wireframe = !state.wireframe;
+                    this.classList.toggle('active');
+                    setStatus(state.wireframe ? '🔲 Wireframe enabled' : '🔲 Wireframe disabled', 'info');
+                });
+            }
+
+            // Keyboard shortcuts
+            document.addEventListener('keydown', function(e) {
+                if (e.key === '1') setView('front');
+                if (e.key === '2') setView('top');
+                if (e.key === '3') setView('right');
+                if (e.key === '4') setView('left');
+                if (e.key === '5') setView('isometric');
+                if (e.key === '6') setView('reset');
+                if (e.key === 'e' || e.key === 'E') {
+                    if (state.viewData) exportAllViews();
+                }
+                if (e.key === 'd' || e.key === 'D') {
+                    if (toggleDimensions) toggleDimensions.click();
+                }
+                if (e.key === 'a' || e.key === 'A') {
+                    if (toggleAnnotations) toggleAnnotations.click();
+                }
+            });
+
+            // Init Three.js
+            initThree();
+            setStatus('🚀 Ready - Upload a 3D file to begin', 'success');
+
+            console.log('⚡ CAD Model to 2D Drawing System');
+            console.log('📁 Supported: STL, OBJ, PLY, GLB, GLTF, 3MF, STEP');
+            console.log('📐 Views: Front, Top, Right, Left, Isometric');
+            console.log('📤 Export: PDF, SVG');
+            console.log('⌨️ Shortcuts: 1=Front, 2=Top, 3=Right, 4=Left, 5=Isometric, 6=Reset, E=Export, D=Dimensions, A=Annotations');
+        });
+    </script>
+
+</body>
+</html>

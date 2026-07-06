@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>3D to 2D Drawing Viewer - CENTERED</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0d1117;
+            color: #c9d1d9;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .header {
+            background: #161b22;
+            padding: 16px 24px;
+            border-radius: 10px;
+            border: 1px solid #30363d;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .header h1 {
+            font-size: 22px;
+            color: #f0f6fc;
+        }
+        .header h1 span {
+            color: #58a6ff;
+        }
+        .upload-area {
+            background: #161b22;
+            padding: 20px 24px;
+            border-radius: 10px;
+            border: 2px dashed #30363d;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .upload-btn {
+            background: #238636;
+            color: white;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .upload-btn:hover {
+            background: #2ea043;
+            transform: scale(1.02);
+        }
+        .view-toggles {
+            display: flex;
+            gap: 6px;
+        }
+        .view-btn {
+            padding: 7px 16px;
+            border: 1px solid #30363d;
+            background: transparent;
+            color: #8b949e;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+        .view-btn:hover {
+            border-color: #58a6ff;
+            color: #f0f6fc;
+        }
+        .view-btn.active {
+            background: #1f6feb;
+            border-color: #1f6feb;
+            color: white;
+        }
+        .viewport-container {
+            background: #161b22;
+            border-radius: 10px;
+            border: 1px solid #30363d;
+            padding: 20px;
+            min-height: 450px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        #viewport {
+            width: 100%;
+            height: 450px;
+            display: block;
+            background: #0d1117;
+        }
+        .views-grid {
+            display: none;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+        .views-grid.active {
+            display: grid;
+        }
+        .view-card {
+            background: #161b22;
+            border-radius: 8px;
+            border: 1px solid #30363d;
+            overflow: hidden;
+        }
+        .view-card canvas {
+            width: 100%;
+            height: 200px;
+            display: block;
+            background: #0d1117;
+        }
+        .view-card .label {
+            padding: 8px 12px;
+            font-size: 13px;
+            color: #8b949e;
+            text-align: center;
+            border-top: 1px solid #30363d;
+        }
+        .status {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #161b22;
+            border: 1px solid #30363d;
+            padding: 10px 24px;
+            border-radius: 30px;
+            font-size: 14px;
+            z-index: 100;
+            opacity: 0;
+            transition: opacity 0.3s;
+            max-width: 90%;
+            text-align: center;
+        }
+        .status.show {
+            opacity: 1;
+        }
+        .status.success {
+            border-color: #238636;
+            color: #3fb950;
+        }
+        .status.error {
+            border-color: #da3633;
+            color: #f85149;
+        }
+        .status.loading {
+            border-color: #d29922;
+            color: #d29922;
+        }
+        .file-info {
+            color: #8b949e;
+            font-size: 14px;
+        }
+        .file-info .filename {
+            color: #f0f6fc;
+            font-weight: 500;
+        }
+        .loader {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 50px;
+            height: 50px;
+            border: 3px solid #30363d;
+            border-top-color: #58a6ff;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            z-index: 10;
+        }
+        .loader.active {
+            display: block;
+        }
+        @keyframes spin {
+            to {
+                transform: translate(-50%, -50%) rotate(360deg);
+            }
+        }
+        .progress-bar {
+            display: none;
+            width: 300px;
+            height: 4px;
+            background: #30363d;
+            border-radius: 2px;
+            overflow: hidden;
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 5;
+        }
+        .progress-bar.active {
+            display: block;
+        }
+        .progress-bar .fill {
+            height: 100%;
+            width: 0%;
+            background: #58a6ff;
+            border-radius: 2px;
+            transition: width 0.3s;
+        }
+        @media (max-width: 1024px) {
+            .views-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        @media (max-width: 768px) {
+            .views-grid {
+                grid-template-columns: 1fr;
+            }
+            .header {
+                flex-direction: column;
+                text-align: center;
+            }
+            .upload-area {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .view-toggles {
+                justify-content: center;
+            }
+            #viewport {
+                height: 300px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>📐 <span>3D</span> to 2D Drawing Viewer</h1>
+        <div id="statusText" style="color:#8b949e;font-size:14px;">Ready</div>
+    </div>
+
+    <div class="upload-area">
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+            <button class="upload-btn" id="uploadBtn">📁 Upload STL File</button>
+            <input type="file" id="fileInput" accept=".stl" style="display:none;" />
+            <span class="file-info" id="fileInfo">No file loaded</span>
+        </div>
+        <div class="view-toggles">
+            <button class="view-btn active" id="view3d">🔲 3D View</button>
+            <button class="view-btn" id="view2d">📐 2D Views</button>
+        </div>
+    </div>
+
+    <div class="viewport-container">
+        <div id="viewport"></div>
+        <div class="loader" id="loader"></div>
+        <div class="progress-bar" id="progressBar">
+            <div class="fill" id="progressFill"></div>
+        </div>
+    </div>
+
+    <div class="views-grid" id="viewsGrid">
+        <div class="view-card">
+            <canvas id="frontView"></canvas>
+            <div class="label">⬆ Front View</div>
+        </div>
+        <div class="view-card">
+            <canvas id="topView"></canvas>
+            <div class="label">⬇ Top View</div>
+        </div>
+        <div class="view-card">
+            <canvas id="rightView"></canvas>
+            <div class="label">➡ Right View</div>
+        </div>
+        <div class="view-card">
+            <canvas id="isometricView"></canvas>
+            <div class="label">🔷 Isometric View</div>
+        </div>
+    </div>
+
+    <div class="status" id="status">Ready</div>
+
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js">
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js">
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js">
+    </script>
+
+    <script>
+        // ============================================================
+        // STATE
+        // ============================================================
+        const state = {
+            scene: null,
+            camera: null,
+            renderer: null,
+            controls: null,
+            model: null,
+            loaded: false,
+            currentView: '3d',
+            viewData: null,
+            isProcessing: false,
+            edgeData: null,
+            modelCenter: null,
+            modelSize: null,
+            scaleFactor: 1
+        };
+
+        // ============================================================
+        // DOM REFS
+        // ============================================================
+        const viewport = document.getElementById('viewport');
+        const fileInput = document.getElementById('fileInput');
+        const uploadBtn = document.getElementById('uploadBtn');
+        const fileInfo = document.getElementById('fileInfo');
+        const status = document.getElementById('status');
+        const statusText = document.getElementById('statusText');
+        const viewsGrid = document.getElementById('viewsGrid');
+        const view3d = document.getElementById('view3d');
+        const view2d = document.getElementById('view2d');
+        const loader = document.getElementById('loader');
+        const progressBar = document.getElementById('progressBar');
+        const progressFill = document.getElementById('progressFill');
+
+        const frontCanvas = document.getElementById('frontView');
+        const topCanvas = document.getElementById('topView');
+        const rightCanvas = document.getElementById('rightView');
+        const isoCanvas = document.getElementById('isometricView');
+
+        // ============================================================
+        // THREE.JS SETUP
+        // ============================================================
+        function initThree() {
+            const rect = viewport.getBoundingClientRect();
+            const w = rect.width || 800;
+            const h = 450;
+
+            state.scene = new THREE.Scene();
+            state.scene.background = new THREE.Color(0x0d1117);
+
+            state.camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 1000);
+            state.camera.position.set(6, 6, 6);
+            state.camera.lookAt(0, 0, 0);
+
+            state.renderer = new THREE.WebGLRenderer({ antialias: true });
+            state.renderer.setSize(w, h);
+            state.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            viewport.appendChild(state.renderer.domElement);
+
+            state.controls = new THREE.OrbitControls(state.camera, state.renderer.domElement);
+            state.controls.enableDamping = true;
+            state.controls.dampingFactor = 0.08;
+            state.controls.target.set(0, 0, 0);
+            state.controls.update();
+
+            const ambient = new THREE.AmbientLight(0x404060, 0.6);
+            state.scene.add(ambient);
+
+            const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
+            dirLight.position.set(10, 20, 10);
+            state.scene.add(dirLight);
+
+            const fillLight = new THREE.DirectionalLight(0x8888ff, 0.4);
+            fillLight.position.set(-10, 0, -10);
+            state.scene.add(fillLight);
+
+            const grid = new THREE.GridHelper(10, 10, 0x58a6ff, 0x30363d);
+            grid.position.y = -0.5;
+            state.scene.add(grid);
+
+            const axes = new THREE.AxesHelper(3);
+            state.scene.add(axes);
+
+            function animate() {
+                requestAnimationFrame(animate);
+                state.controls.update();
+                state.renderer.render(state.scene, state.camera);
+            }
+            animate();
+
+            window.addEventListener('resize', onResize);
+        }
+
+        function onResize() {
+            const rect = viewport.getBoundingClientRect();
+            const w = rect.width || 800;
+            const h = 450;
+            if (state.camera) {
+                state.camera.aspect = w / h;
+                state.camera.updateProjectionMatrix();
+                state.renderer.setSize(w, h);
+            }
+        }
+
+        // ============================================================
+        // EXTRACT EDGES AS LINES
+        // ============================================================
+        function extractEdges(geometry) {
+            const edgesGeometry = new THREE.EdgesGeometry(geometry, 30);
+            const positions = edgesGeometry.attributes.position;
+
+            const lines = [];
+            for (let i = 0; i < positions.count; i += 2) {
+                const p1 = [positions.getX(i), positions.getY(i), positions.getZ(i)];
+                const p2 = [positions.getX(i + 1), positions.getY(i + 1), positions.getZ(i + 1)];
+                lines.push([p1, p2]);
+            }
+
+            return lines;
+        }
+
+        // ============================================================
+        // GET MODEL BOUNDS
+        // ============================================================
+        function getModelBounds(geometry) {
+            const pos = geometry.attributes.position;
+            let minX = Infinity,
+                maxX = -Infinity,
+                minY = Infinity,
+                maxY = -Infinity,
+                minZ = Infinity,
+                maxZ = -Infinity;
+
+            for (let i = 0; i < pos.count; i++) {
+                const x = pos.getX(i);
+                const y = pos.getY(i);
+                const z = pos.getZ(i);
+                if (x < minX) minX = x;
+                if (x > maxX) maxX = x;
+                if (y < minY) minY = y;
+                if (y > maxY) maxY = y;
+                if (z < minZ) minZ = z;
+                if (z > maxZ) maxZ = z;
+            }
+
+            const center = [(minX + maxX) / 2, (minY + maxY) / 2, (minZ + maxZ) / 2];
+            const size = [maxX - minX, maxY - minY, maxZ - minZ];
+            const maxDim = Math.max(size[0], size[1], size[2]);
+
+            return { center, size, maxDim };
+        }
+
+        // ============================================================
+        // CENTER AND SCALE GEOMETRY
+        // ============================================================
+        function centerAndScaleGeometry(geometry) {
+            const bounds = getModelBounds(geometry);
+            const pos = geometry.attributes.position;
+
+            // Center
+            const cx = bounds.center[0];
+            const cy = bounds.center[1];
+            const cz = bounds.center[2];
+
+            // Scale factor - target size 5 units
+            const targetSize = 5;
+            const scale = targetSize / bounds.maxDim;
+
+            for (let i = 0; i < pos.count; i++) {
+                pos.setXYZ(i,
+                    (pos.getX(i) - cx) * scale,
+                    (pos.getY(i) - cy) * scale,
+                    (pos.getZ(i) - cz) * scale
+                );
+            }
+            pos.needsUpdate = true;
+
+            return { center: [0, 0, 0], scale: scale };
+        }
+
+        // ============================================================
+        // PROJECT EDGES TO 2D (with centering)
+        // ============================================================
+        function projectEdges(lines, view) {
+            const result = [];
+
+            for (const line of lines) {
+                const p1 = line[0];
+                const p2 = line[1];
+                let proj1, proj2;
+
+                switch (view) {
+                    case 'front':
+                        proj1 = [p1[0], p1[1]];
+                        proj2 = [p2[0], p2[1]];
+                        break;
+                    case 'top':
+                        proj1 = [p1[0], p1[2]];
+                        proj2 = [p2[0], p2[2]];
+                        break;
+                    case 'right':
+                        proj1 = [p1[2], p1[1]];
+                        proj2 = [p2[2], p2[1]];
+                        break;
+                    case 'isometric':
+                        proj1 = [(p1[0] - p1[2]) * 0.866, (p1[1] + (p1[0] + p1[2]) * 0.5)];
+                        proj2 = [(p2[0] - p2[2]) * 0.866, (p2[1] + (p2[0] + p2[2]) * 0.5)];
+                        break;
+                }
+
+                result.push([proj1, proj2]);
+            }
+
+            return result;
+        }
+
+        // ============================================================
+        // GENERATE 2D VIEWS
+        // ============================================================
+        function generate2DViews() {
+            if (!state.edgeData || state.isProcessing) {
+                showStatus('No edges found. Load a model first.', 'error');
+                return;
+            }
+
+            state.isProcessing = true;
+            showStatus('Generating 2D views...', 'loading');
+
+            setTimeout(() => {
+                try {
+                    const views = {
+                        'FRONT': projectEdges(state.edgeData, 'front'),
+                        'TOP': projectEdges(state.edgeData, 'top'),
+                        'RIGHT': projectEdges(state.edgeData, 'right'),
+                        'ISOMETRIC': projectEdges(state.edgeData, 'isometric')
+                    };
+
+                    state.viewData = views;
+                    drawAllViews(views);
+                    showStatus(`✅ 2D views generated! (${state.edgeData.length} edges)`, 'success');
+                } catch (err) {
+                    showStatus('Error generating views: ' + err.message, 'error');
+                    console.error(err);
+                }
+                state.isProcessing = false;
+            }, 200);
+        }
+
+        // ============================================================
+        // DRAW VIEWS - PROPER LINE DRAWING
+        // ============================================================
+        function drawAllViews(views) {
+            drawLines(frontCanvas, views.FRONT || []);
+            drawLines(topCanvas, views.TOP || []);
+            drawLines(rightCanvas, views.RIGHT || []);
+            drawLines(isoCanvas, views.ISOMETRIC || []);
+        }
+
+        function drawLines(canvas, lines) {
+            const ctx = canvas.getContext('2d');
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const w = canvas.width = rect.width || 250;
+            const h = canvas.height = 200;
+
+            ctx.clearRect(0, 0, w, h);
+            ctx.fillStyle = '#0d1117';
+            ctx.fillRect(0, 0, w, h);
+
+            if (!lines || lines.length === 0) {
+                ctx.fillStyle = '#8b949e';
+                ctx.font = '16px Segoe UI';
+                ctx.textAlign = 'center';
+                ctx.fillText('No lines', w / 2, h / 2);
+                ctx.strokeStyle = '#30363d';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(0, 0, w, h);
+                return;
+            }
+
+            // Find bounds with generous margins
+            let minX = Infinity,
+                maxX = -Infinity,
+                minY = Infinity,
+                maxY = -Infinity;
+            for (const line of lines) {
+                const p1 = line[0],
+                    p2 = line[1];
+                if (p1[0] < minX) minX = p1[0];
+                if (p2[0] < minX) minX = p2[0];
+                if (p1[0] > maxX) maxX = p1[0];
+                if (p2[0] > maxX) maxX = p2[0];
+                if (p1[1] < minY) minY = p1[1];
+                if (p2[1] < minY) minY = p2[1];
+                if (p1[1] > maxY) maxY = p1[1];
+                if (p2[1] > maxY) maxY = p2[1];
+            }
+
+            // Add 10% padding
+            const padX = (maxX - minX) * 0.1 || 1;
+            const padY = (maxY - minY) * 0.1 || 1;
+            minX -= padX;
+            maxX += padX;
+            minY -= padY;
+            maxY += padY;
+
+            const rx = maxX - minX || 1;
+            const ry = maxY - minY || 1;
+            const margin = 30;
+            const scale = Math.min((w - 2 * margin) / rx, (h - 2 * margin) / ry) * 0.9;
+            const ox = (w - rx * scale) / 2 - minX * scale;
+            const oy = (h - ry * scale) / 2 - maxY * scale;
+
+            // Draw grid (subtle)
+            ctx.strokeStyle = '#1a1a2e';
+            ctx.lineWidth = 0.5;
+            for (let x = 0; x < w; x += 20) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, h);
+                ctx.stroke();
+            }
+            for (let y = 0; y < h; y += 20) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(w, y);
+                ctx.stroke();
+            }
+
+            // Draw each line
+            ctx.strokeStyle = '#58a6ff';
+            ctx.lineWidth = 2;
+            ctx.shadowColor = 'rgba(88,166,255,0.15)';
+            ctx.shadowBlur = 6;
+
+            for (const line of lines) {
+                const x1 = ox + line[0][0] * scale;
+                const y1 = oy - line[0][1] * scale;
+                const x2 = ox + line[1][0] * scale;
+                const y2 = oy - line[1][1] * scale;
+
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.stroke();
+            }
+
+            // Border
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = '#30363d';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(0, 0, w, h);
+        }
+
+        // ============================================================
+        // LOAD STL FILE
+        // ============================================================
+        function loadSTLFile(file) {
+            if (state.isProcessing) return;
+
+            const reader = new FileReader();
+            const fileSize = (file.size / 1024 / 1024).toFixed(1);
+
+            loader.classList.add('active');
+            progressBar.classList.add('active');
+            progressFill.style.width = '0%';
+            statusText.textContent = `Loading ${fileSize} MB...`;
+            showStatus(`⏳ Loading ${file.name} (${fileSize} MB)...`, 'loading');
+
+            reader.onprogress = function(e) {
+                if (e.lengthComputable) {
+                    const pct = Math.min((e.loaded / e.total) * 100, 100);
+                    progressFill.style.width = pct + '%';
+                }
+            };
+
+            reader.onload = function(e) {
+                try {
+                    const loader3D = new THREE.STLLoader();
+                    let geometry = loader3D.parse(e.target.result);
+
+                    // Center and scale the geometry
+                    centerAndScaleGeometry(geometry);
+
+                    // Extract edges from centered geometry
+                    const edges = extractEdges(geometry);
+                    state.edgeData = edges;
+                    console.log(`✅ Extracted ${edges.length} edges`);
+
+                    // Display 3D model
+                    const material = new THREE.MeshStandardMaterial({
+                        color: 0x58a6ff,
+                        metalness: 0.3,
+                        roughness: 0.4,
+                        transparent: true,
+                        opacity: 0.85,
+                        side: THREE.DoubleSide,
+                    });
+
+                    const mesh = new THREE.Mesh(geometry, material);
+                    const group = new THREE.Group();
+                    group.add(mesh);
+
+                    // The geometry is already centered, so no need to center again
+                    // But just in case, let's make sure
+                    const box = new THREE.Box3().setFromObject(group);
+                    const center = box.getCenter(new THREE.Vector3());
+                    if (Math.abs(center.x) > 0.01 || Math.abs(center.y) > 0.01 || Math.abs(center.z) > 0.01) {
+                        group.position.sub(center);
+                    }
+
+                    if (state.model) {
+                        state.scene.remove(state.model);
+                        state.model = null;
+                    }
+
+                    state.model = group;
+                    state.scene.add(group);
+                    state.loaded = true;
+
+                    fileInfo.innerHTML = `📄 <span class="filename">${file.name}</span> (${fileSize} MB, ${edges.length} edges)`;
+                    statusText.textContent = `✅ ${file.name}`;
+                    showStatus(`✅ Loaded! ${edges.length} edges. Click "2D Views"`, 'success');
+
+                    loader.classList.remove('active');
+                    progressBar.classList.remove('active');
+
+                    // Auto-generate 2D views
+                    setTimeout(() => {
+                        generate2DViews();
+                    }, 500);
+
+                } catch (err) {
+                    showStatus('Error loading STL: ' + err.message, 'error');
+                    loader.classList.remove('active');
+                    progressBar.classList.remove('active');
+                }
+            };
+
+            reader.onerror = function() {
+                showStatus('Error reading file', 'error');
+                loader.classList.remove('active');
+                progressBar.classList.remove('active');
+            };
+
+            reader.readAsArrayBuffer(file);
+        }
+
+        // ============================================================
+        // UI HELPERS
+        // ============================================================
+        function showStatus(msg, type = '') {
+            status.textContent = msg;
+            status.className = 'status show ' + type;
+            clearTimeout(status._timeout);
+            status._timeout = setTimeout(() => {
+                status.classList.remove('show');
+            }, 5000);
+        }
+
+        // ============================================================
+        // EVENT LISTENERS
+        // ============================================================
+        uploadBtn.addEventListener('click', () => fileInput.click());
+
+        fileInput.addEventListener('change', function() {
+            if (this.files && this.files[0]) {
+                const file = this.files[0];
+                const ext = file.name.split('.').pop().toLowerCase();
+                if (ext === 'stl') {
+                    loadSTLFile(file);
+                } else {
+                    showStatus('Please upload STL files only', 'error');
+                }
+            }
+        });
+
+        const uploadArea = document.querySelector('.upload-area');
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.style.borderColor = '#58a6ff';
+            uploadArea.style.background = '#1c2333';
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.style.borderColor = '#30363d';
+            uploadArea.style.background = '#161b22';
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.style.borderColor = '#30363d';
+            uploadArea.style.background = '#161b22';
+            if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                const file = e.dataTransfer.files[0];
+                const ext = file.name.split('.').pop().toLowerCase();
+                if (ext === 'stl') {
+                    fileInput.files = e.dataTransfer.files;
+                    loadSTLFile(file);
+                } else {
+                    showStatus('Please upload STL files only', 'error');
+                }
+            }
+        });
+
+        view3d.addEventListener('click', function() {
+            view3d.classList.add('active');
+            view2d.classList.remove('active');
+            viewsGrid.classList.remove('active');
+            document.getElementById('viewport').style.display = 'block';
+            state.currentView = '3d';
+            setTimeout(onResize, 100);
+            showStatus('🔲 3D view - Drag to rotate', 'success');
+        });
+
+        view2d.addEventListener('click', function() {
+            view2d.classList.add('active');
+            view3d.classList.remove('active');
+            viewsGrid.classList.add('active');
+            document.getElementById('viewport').style.display = 'none';
+            state.currentView = '2d';
+            if (state.model && state.edgeData) {
+                generate2DViews();
+            } else {
+                showStatus('Please load a model first', 'error');
+            }
+        });
+
+        // ============================================================
+        // INIT
+        // ============================================================
+        initThree();
+        showStatus('✅ Ready - Upload an STL file', 'success');
+
+        console.log('🚀 3D to 2D Viewer Ready!');
+        console.log('📁 Upload STL files to generate proper 2D views');
+        console.log('🔄 Drag to rotate • Click "2D Views" for projections');
+    </script>
+
+</body>
+</html>

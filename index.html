@@ -1,0 +1,294 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CAD to 2D Drawing - Full System</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #0d1117; color: #c9d1d9; height: 100vh; display: flex; flex-direction: column; }
+        .header { background: #161b22; padding: 16px 30px; border-bottom: 1px solid #30363d; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
+        .header h1 { font-size: 22px; font-weight: 700; color: #f0f6fc; }
+        .header h1 span { color: #58a6ff; }
+        .header .status-badge { font-size: 13px; color: #8b949e; }
+        .header .status-badge .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+        .header .status-badge .dot.green { background: #3fb950; }
+        .header .status-badge .dot.yellow { background: #d29922; }
+        .header .status-badge .dot.red { background: #f85149; }
+        .upload-area { background: #161b22; margin: 16px 30px 0 30px; padding: 20px 24px; border-radius: 10px; border: 2px dashed #30363d; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; flex-shrink: 0; transition: border-color 0.3s; }
+        .upload-area.dragover { border-color: #58a6ff; background: #1c2333; }
+        .upload-btn { background: #238636; color: white; border: none; padding: 10px 24px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 8px; }
+        .upload-btn:hover { background: #4c9058; transform: scale(1.02); }
+        .file-info { color: #8b949e; font-size: 14px; }
+        .file-info .filename { color: #f0f6fc; font-weight: 500; }
+        .view-toggles { display: flex; gap: 6px; }
+        .view-btn { padding: 7px 16px; border: 1px solid #30363d; background: transparent; color: #8b949e; border-radius: 6px; cursor: pointer; font-size: 13px; transition: all 0.2s; }
+        .view-btn:hover { border-color: #58a6ff; color: #f0f6fc; }
+        .view-btn.active { background: #1f6feb; border-color: #1f6feb; color: white; }
+        .main-content { flex: 1; display: flex; flex-direction: column; margin: 12px 30px 16px 30px; gap: 12px; min-height: 0; }
+        .viewport-container { flex: 1; border-radius: 10px; overflow: hidden; background: #0d1117; position: relative; border: 1px solid #30363d; min-height: 350px; }
+        #viewport { width: 100%; height: 100%; min-height: 350px; display: block; }
+        .loader { display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 50px; height: 50px; border: 4px solid #30363d; border-top-color: #58a6ff; border-radius: 50%; animation: spin 0.8s linear infinite; z-index: 10; }
+        .loader.active { display: block; }
+        @keyframes spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+        .placeholder-text { color: #8b949e; font-size: 16px; text-align: center; padding: 20px; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+        .views-grid { display: none; grid-template-columns: repeat(4, 1fr); gap: 12px; flex-shrink: 0; }
+        .views-grid.active { display: grid; }
+        .view-card { background: #161b22; border-radius: 8px; overflow: hidden; border: 1px solid #30363d; }
+        .view-card canvas { width: 100%; height: 170px; display: block; background: #0d1117; }
+        .view-card .label { padding: 6px 12px; font-size: 12px; font-weight: 500; color: #8b949e; border-top: 1px solid #30363d; text-align: center; display: flex; justify-content: space-between; align-items: center; }
+        .view-card .label .download-link { color: #58a6ff; text-decoration: none; font-size: 11px; }
+        .view-card .label .download-link:hover { text-decoration: underline; }
+        .status { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: #161b22; border: 1px solid #30363d; padding: 10px 28px; border-radius: 30px; font-size: 14px; z-index: 100; opacity: 0; transition: opacity 0.3s; pointer-events: none; max-width: 90%; }
+        .status.show { opacity: 1; }
+        .status.success { border-color: #238636; color: #3fb950; }
+        .status.error { border-color: #da3633; color: #f85149; }
+        .status.info { border-color: #58a6ff; color: #58a6ff; }
+        @media (max-width: 1024px) { .views-grid { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 768px) { .header { padding: 12px 16px; flex-direction: column; gap: 8px; text-align: center; } .upload-area { flex-direction: column; margin: 10px 12px 0 12px; padding: 16px; } .main-content { margin: 10px 12px 12px 12px; } .viewport-container { min-height: 250px; } #viewport { min-height: 250px; } .views-grid { grid-template-columns: 1fr 1fr; } .view-card canvas { height: 120px; } }
+        @media (max-width: 480px) { .views-grid { grid-template-columns: 1fr; } .view-btn { padding: 5px 10px; font-size: 11px; } .upload-btn { padding: 8px 16px; font-size: 13px; } }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <h1>📐 <span>CAD</span> to 2D Drawing</h1>
+        <div class="status-badge">
+            <span class="dot green" id="statusDot"></span>
+            <span id="statusText">Ready</span>
+        </div>
+    </header>
+    <div class="upload-area" id="uploadArea">
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+            <button class="upload-btn" id="uploadBtn">📁 Upload STEP File</button>
+            <input type="file" id="fileInput" accept=".step,.stp" style="display:none;" />
+            <span class="file-info" id="fileInfo"><span class="filename">No file selected</span></span>
+        </div>
+        <div class="view-toggles">
+            <button class="view-btn active" data-view="3d">🔲 3D</button>
+            <button class="view-btn" data-view="2d">📐 2D Views</button>
+        </div>
+    </div>
+    <div class="main-content">
+        <div class="viewport-container" id="viewportContainer">
+            <div id="viewport">
+                <div class="placeholder-text">
+                    <div style="font-size:48px;margin-bottom:12px;">📦</div>
+                    <div>Upload a STEP file to view the 3D model</div>
+                    <div style="font-size:13px;color:#555;margin-top:8px;">Supports .step and .stp files</div>
+                </div>
+            </div>
+            <div class="loader" id="loader"></div>
+        </div>
+        <div class="views-grid" id="viewsGrid">
+            <div class="view-card"><canvas id="frontView"></canvas><div class="label"><span>⬆ Front View</span><a class="download-link" id="frontDownload" href="#" target="_blank">📄 PDF</a></div></div>
+            <div class="view-card"><canvas id="topView"></canvas><div class="label"><span>⬇ Top View</span><a class="download-link" id="topDownload" href="#" target="_blank">📄 PDF</a></div></div>
+            <div class="view-card"><canvas id="rightView"></canvas><div class="label"><span>➡ Right View</span><a class="download-link" id="rightDownload" href="#" target="_blank">📄 PDF</a></div></div>
+            <div class="view-card"><canvas id="isometricView"></canvas><div class="label"><span>🔷 Isometric View</span><a class="download-link" id="isoDownload" href="#" target="_blank">📄 PDF</a></div></div>
+        </div>
+    </div>
+    <div class="status" id="status">Ready</div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script>
+        const state = { scene: null, camera: null, renderer: null, controls: null, model: null, loaded: false, viewMode: '3d', viewData: null, pdfFiles: null, fileName: null };
+        const viewport = document.getElementById('viewport');
+        const viewportContainer = document.getElementById('viewportContainer');
+        const fileInput = document.getElementById('fileInput');
+        const uploadBtn = document.getElementById('uploadBtn');
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInfo = document.getElementById('fileInfo');
+        const status = document.getElementById('status');
+        const statusText = document.getElementById('statusText');
+        const statusDot = document.getElementById('statusDot');
+        const loader = document.getElementById('loader');
+        const viewsGrid = document.getElementById('viewsGrid');
+        const viewBtns = document.querySelectorAll('.view-btn');
+        const frontCanvas = document.getElementById('frontView');
+        const topCanvas = document.getElementById('topView');
+        const rightCanvas = document.getElementById('rightView');
+        const isoCanvas = document.getElementById('isometricView');
+        const frontDownload = document.getElementById('frontDownload');
+        const topDownload = document.getElementById('topDownload');
+        const rightDownload = document.getElementById('rightDownload');
+        const isoDownload = document.getElementById('isoDownload');
+
+        function initThree() {
+            const rect = viewportContainer.getBoundingClientRect();
+            const w = rect.width || 800, h = rect.height || 400;
+            state.scene = new THREE.Scene();
+            state.scene.background = new THREE.Color(0x0d1117);
+            state.camera = new THREE.PerspectiveCamera(45, w/h, 0.1, 1000);
+            state.camera.position.set(6,6,6);
+            state.camera.lookAt(0,0,0);
+            state.renderer = new THREE.WebGLRenderer({antialias:true});
+            state.renderer.setSize(w,h);
+            state.renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+            viewport.appendChild(state.renderer.domElement);
+            state.controls = new THREE.OrbitControls(state.camera, state.renderer.domElement);
+            state.controls.enableDamping = true;
+            state.controls.dampingFactor = 0.08;
+            state.controls.target.set(0,0,0);
+            const ambient = new THREE.AmbientLight(0x404060,0.6);
+            state.scene.add(ambient);
+            const dirLight = new THREE.DirectionalLight(0xffffff,1.2);
+            dirLight.position.set(10,20,10);
+            state.scene.add(dirLight);
+            const fillLight = new THREE.DirectionalLight(0x8888ff,0.4);
+            fillLight.position.set(-10,0,-10);
+            state.scene.add(fillLight);
+            const grid = new THREE.GridHelper(10,10,0x58a6ff,0x30363d);
+            grid.position.y = -0.5;
+            state.scene.add(grid);
+            const axes = new THREE.AxesHelper(3);
+            state.scene.add(axes);
+            function animate() { requestAnimationFrame(animate); state.controls.update(); state.renderer.render(state.scene, state.camera); }
+            animate();
+            window.addEventListener('resize', onResize);
+        }
+
+        function onResize() {
+            const rect = viewportContainer.getBoundingClientRect();
+            const w = rect.width || 800, h = rect.height || 400;
+            if(state.camera) { state.camera.aspect = w/h; state.camera.updateProjectionMatrix(); state.renderer.setSize(w,h); }
+        }
+
+        async function processFile(file) {
+            const formData = new FormData();
+            formData.append('file', file);
+            loader.classList.add('active');
+            setStatus('Processing STEP file...', 'info');
+            try {
+                const response = await fetch('http://localhost:5000/upload', { method: 'POST', body: formData });
+                const data = await response.json();
+                if(data.error) throw new Error(data.error);
+                state.viewData = data.views;
+                state.pdfFiles = data.pdfs;
+                state.fileName = data.filename;
+                fileInfo.innerHTML = `📄 <span class="filename">${file.name}</span> (${(file.size/1024).toFixed(1)} KB)`;
+                setStatus(`✅ ${data.message} - ${Object.keys(data.views).length} views`, 'success');
+                draw2DViews(data.views);
+                updateDownloadLinks(data.pdfs);
+                document.querySelector('[data-view="2d"]').click();
+            } catch(error) {
+                setStatus('❌ Error: ' + error.message, 'error');
+                console.error(error);
+            } finally { loader.classList.remove('active'); }
+        }
+
+        function updateDownloadLinks(pdfs) {
+            const links = {'FRONT': frontDownload, 'TOP': topDownload, 'RIGHT': rightDownload, 'ISOMETRIC': isoDownload};
+            for(const [name, link] of Object.entries(links)) {
+                if(pdfs[name]) { link.href = `http://localhost:5000/download/${pdfs[name]}`; link.style.display = 'inline'; }
+                else { link.style.display = 'none'; }
+            }
+        }
+
+        function draw2DViews(views) {
+            if(!views) return;
+            drawView(frontCanvas, views.FRONT || []);
+            drawView(topCanvas, views.TOP || []);
+            drawView(rightCanvas, views.RIGHT || []);
+            drawView(isoCanvas, views.ISOMETRIC || []);
+        }
+
+        function drawView(canvas, edges) {
+            const ctx = canvas.getContext('2d');
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const w = canvas.width = rect.width || 250;
+            const h = canvas.height = 170;
+            ctx.clearRect(0,0,w,h);
+            ctx.fillStyle = '#0d1117';
+            ctx.fillRect(0,0,w,h);
+            ctx.strokeStyle = '#21262d';
+            ctx.lineWidth = 0.5;
+            for(let x=0; x<w; x+=20) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,h); ctx.stroke(); }
+            for(let y=0; y<h; y+=20) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke(); }
+            if(!edges || edges.length===0) { ctx.fillStyle='#8b949e'; ctx.font='14px Segoe UI'; ctx.textAlign='center'; ctx.fillText('No data', w/2, h/2); ctx.strokeStyle='#30363d'; ctx.lineWidth=1; ctx.strokeRect(0,0,w,h); return; }
+            const allPoints = edges.flat();
+            if(allPoints.length===0) { ctx.fillStyle='#8b949e'; ctx.font='14px Segoe UI'; ctx.textAlign='center'; ctx.fillText('No data', w/2, h/2); ctx.strokeStyle='#30363d'; ctx.lineWidth=1; ctx.strokeRect(0,0,w,h); return; }
+            const minX = Math.min(...allPoints.map(p=>p[0]));
+            const maxX = Math.max(...allPoints.map(p=>p[0]));
+            const minY = Math.min(...allPoints.map(p=>p[1]));
+            const maxY = Math.max(...allPoints.map(p=>p[1]));
+            const rx = maxX-minX||1, ry = maxY-minY||1;
+            const margin = 15;
+            const scale = Math.min((w-2*margin)/rx, (h-2*margin)/ry)*0.85;
+            const ox = (w-rx*scale)/2 - minX*scale;
+            const oy = (h-ry*scale)/2 - maxY*scale;
+            ctx.strokeStyle = '#58a6ff';
+            ctx.lineWidth = 2;
+            ctx.shadowColor = 'rgba(88,166,255,0.2)';
+            ctx.shadowBlur = 8;
+            for(const edge of edges) {
+                if(edge.length<2) continue;
+                ctx.beginPath();
+                for(let i=0; i<edge.length; i++) {
+                    const x = ox + edge[i][0]*scale;
+                    const y = oy - edge[i][1]*scale;
+                    if(i===0) ctx.moveTo(x,y);
+                    else ctx.lineTo(x,y);
+                }
+                ctx.stroke();
+            }
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = '#30363d';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(0,0,w,h);
+        }
+
+        function setStatus(msg, type='') {
+            status.textContent = msg;
+            status.className = 'status show ' + type;
+            if(type==='success') statusDot.className='dot green';
+            else if(type==='error') statusDot.className='dot red';
+            else if(type==='info') statusDot.className='dot yellow';
+            else statusDot.className='dot green';
+            statusText.textContent = msg;
+            clearTimeout(status._timeout);
+            status._timeout = setTimeout(() => { if(!type || type!=='error') status.classList.remove('show'); }, 8000);
+        }
+
+        uploadBtn.addEventListener('click', ()=>fileInput.click());
+        fileInput.addEventListener('change', function() {
+            if(this.files && this.files[0]) {
+                const file = this.files[0];
+                const ext = file.name.split('.').pop().toLowerCase();
+                if(!['step','stp'].includes(ext)) { setStatus('⚠️ Please upload a STEP file (.step or .stp)', 'error'); return; }
+                processFile(file);
+            }
+        });
+        uploadArea.addEventListener('dragover', (e)=>{e.preventDefault(); uploadArea.classList.add('dragover');});
+        uploadArea.addEventListener('dragleave', ()=>{uploadArea.classList.remove('dragover');});
+        uploadArea.addEventListener('drop', (e)=>{
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            if(e.dataTransfer.files && e.dataTransfer.files[0]) {
+                const file = e.dataTransfer.files[0];
+                const ext = file.name.split('.').pop().toLowerCase();
+                if(!['step','stp'].includes(ext)) { setStatus('⚠️ Please upload a STEP file (.step or .stp)', 'error'); return; }
+                fileInput.files = e.dataTransfer.files;
+                processFile(file);
+            }
+        });
+        viewBtns.forEach(btn => {
+            btn.addEventListener('click', function() {
+                viewBtns.forEach(b=>b.classList.remove('active'));
+                this.classList.add('active');
+                const view = this.dataset.view;
+                if(view==='2d') { viewsGrid.classList.add('active'); viewport.style.display='none'; if(state.viewData) draw2DViews(state.viewData); }
+                else { viewsGrid.classList.remove('active'); viewport.style.display='block'; setTimeout(onResize, 50); }
+            });
+        });
+
+        async function checkServer() {
+            try { const response = await fetch('http://localhost:5000/health'); if(response.ok) { setStatus('✅ Server connected', 'success'); return true; } }
+            catch(e) { setStatus('⚠️ Server not running. Start with: python server.py', 'error'); return false; }
+        }
+
+        initThree();
+        checkServer();
+        console.log('🚀 CAD to 2D Drawing System Ready!');
+        console.log('📁 Upload a STEP file to generate 2D views');
+    </script>
+</body>
+</html>
